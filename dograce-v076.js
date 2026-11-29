@@ -3,8 +3,8 @@ import {getApps,getApp,initializeApp} from 'https://www.gstatic.com/firebasejs/1
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {getDatabase,ref,get,onValue,runTransaction} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 import {firebaseConfig} from './config.js';
-import {NAMES,PROB,stateOf,credit,makeRace,summarizeEvent,eventCsv,finalScoreView} from './dograce-v076-core.js?v=0773';
-import {cueFor,makeCueGate,cueNotes} from './dograce-audio-v0771.js?v=0773';
+import {NAMES,PROB,stateOf,credit,makeRace,summarizeEvent,eventCsv,finalScoreView} from './dograce-v076-core.js?v=0778';
+import {cueFor,makeCueGate,cueNotes} from './dograce-audio-v0771.js?v=0778';
 import {canOpenRound} from './dograce-admin-core.js?v=0773';
 const app=getApps().length?getApp():initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),base='dogRaceV071';
 const R=p=>ref(db,base+(p?'/'+p:'')),$=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString('ko-KR');

@@ -2,13 +2,13 @@ import {initializeApp,getApps,getApp} from 'https://www.gstatic.com/firebasejs/1
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {getDatabase,ref,onValue,get,set,onDisconnect,serverTimestamp,runTransaction,push,query,orderByChild,limitToLast,update} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 import {firebaseConfig} from './config.js';
-import {stateOf} from './dograce-v076-core.js?v=0773';
+import {stateOf} from './dograce-v076-core.js?v=0778';
 import {resetAllowed} from './dograce-admin-core.js?v=0773';
 const app=getApps().length?getApp():initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),base='dogRaceV071';
 let user=null,admin=false,nickname='',event=null,roundClock=null,sharedState={},participants={},presence={},unsubscribe=[],connected=false,authGeneration=0,presenceGeneration=0,serverOffset=0,serverReady=false;
 const $=id=>document.getElementById(id);
 const box=document.createElement('div');box.className='panel';box.id='onlineLobby';box.style.cssText='margin:8px;border:1px solid #b99555;padding:12px';
-box.innerHTML='<div class="row"><h2>🏁 V0.7.7.3 · 실시간 공용 대기실</h2><span id="onlineStatus" class="muted">로그인 확인 중…</span></div><div class="controls"><button id="createEvent" hidden>이벤트 방 생성</button><button id="resetOnlineEvent" hidden>공용 이벤트 초기화</button><button id="joinEvent" disabled>참가 신청 · 10,000G</button></div><div class="notice" id="onlineNotice">참가 신청 후 공용 가상 G 경주에 참여할 수 있습니다. G는 무료 경기 점수이며 실제 지급은 관리자 별도 처리입니다.</div><div class="rank-scroll" id="onlinePlayers" style="height:135px;margin-top:8px"></div>';
+box.innerHTML='<div class="row"><h2>🏁 V0.7.7.7 · 실시간 공용 대기실</h2><span id="onlineStatus" class="muted">로그인 확인 중…</span></div><div class="controls"><button id="createEvent" hidden>이벤트 방 생성</button><button id="resetOnlineEvent" hidden>공용 이벤트 초기화</button><button id="joinEvent" disabled>참가 신청 · 10,000G</button></div><div class="notice" id="onlineNotice">참가 신청 후 공용 가상 G 경주에 참여할 수 있습니다. G는 무료 경기 점수이며 실제 지급은 관리자 별도 처리입니다.</div><div class="rank-scroll" id="onlinePlayers" style="height:135px;margin-top:8px"></div>';
 document.getElementById('sharedMiddle').prepend(box);
 // Local race controls are for authenticated admin rehearsal only.
 function applyRole(){
@@ -72,12 +72,13 @@ function connectRaceChat(){
   unsubscribe.push(onValue(query(chatRef,orderByChild('at'),limitToLast(120)),snapshot=>{
     const chat=$('chat');if(!chat)return;
     const nearBottom=chat.scrollHeight-chat.scrollTop-chat.clientHeight<65;
-    chat.replaceChildren();const now=Date.now();
+    chat.replaceChildren();const now=Date.now()+serverOffset;
     for(const message of Object.values(snapshot.val()||{})){
-      if(!message||typeof message.at!=='number'||now-message.at>86400000)continue;
+      if(!message||!Number.isFinite(message.at)||Math.abs(message.at)>8640000000000000||now-message.at>86400000)continue;
       const row=document.createElement('div');row.className='msg';
       const name=document.createElement('b');name.textContent='['+safeName(message.name)+'] ';
-      row.append(name,document.createTextNode(String(message.text||'')));
+      const time=document.createElement('time');time.className='chatTime';time.dateTime=new Date(message.at).toISOString();time.textContent=new Date(message.at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
+      row.append(time,name,document.createTextNode(String(message.text||'')));
       chat.append(row);
     }
     if(nearBottom)chat.scrollTop=chat.scrollHeight;

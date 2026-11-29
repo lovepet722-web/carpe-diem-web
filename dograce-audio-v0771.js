@@ -2,7 +2,7 @@
 export function cueFor(s,c,r,t){
  if(s==='betting'&&c){const n=Math.ceil((c.closesAt-t)/1000);return n>=1&&n<=5?{key:`bet:${c.openedAt}:${n}`,kind:'count',n}:null}
  if(!r||!Number.isFinite(r.startedAt))return null;
- const elapsed=t-r.startedAt,d=r.durationMs===30000?30000:35000;
+ const elapsed=t-r.startedAt,d=r.durationMs===25000?25000:r.durationMs===30000?30000:35000;
  if(s==='racing'&&elapsed>=0&&elapsed<1200)return {key:`start:${r.id}`,kind:'start'};
  if(s==='racing'&&d-elapsed>0&&d-elapsed<=5000)return {key:`sprint:${r.id}`,kind:'sprint'};
  if(['settling','next','finished'].includes(s)&&elapsed>=d&&elapsed<d+2500)return {key:`finish:${r.id}`,kind:'finish'};

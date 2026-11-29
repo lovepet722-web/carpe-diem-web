@@ -1,0 +1,390 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "admins": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": false
+    },
+    "rooms": {
+      "1004": {
+        "requests": {
+          ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && ((auth.uid === $uid && !data.exists() && !root.child('rooms/1004/members').child(auth.uid).exists() && newData.exists()) || root.child('admins').child(auth.uid).val() === true)",
+            ".validate": "newData.hasChildren(['name', 'at']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 16 && newData.child('at').isNumber()",
+            "name": {
+              ".validate": "newData.isString()"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "members": {
+          ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('rooms/1004/members').child(auth.uid).exists())",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+            ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 16",
+            "name": {
+              ".validate": "newData.isString()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "events": {
+          ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('rooms/1004/members').child(auth.uid).exists())",
+          "$timer": {
+            "$event": {
+              ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('rooms/1004/members').child(auth.uid).exists()) && !data.exists() && newData.exists()",
+              ".validate": "newData.hasChildren(['kind','uid','at','name']) && newData.child('uid').val() === auth.uid && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 16 && newData.child('at').isNumber() && newData.child('at').val() <= now + 10000 && newData.child('at').val() >= now - 60000 && ((newData.child('kind').val() === 'kill' || newData.child('kind').val() === 'miss') || (newData.child('kind').val() === 'undo' && newData.child('target').isString() && root.child('rooms/1004/events').child($timer).child(newData.child('target').val()).child('kind').val() === 'kill' && root.child('rooms/1004/events').child($timer).child(newData.child('target').val()).child('uid').val() === newData.child('owner').val() && (auth.uid === newData.child('owner').val() || root.child('admins').child(auth.uid).val() === true)))",
+              "kind": {
+                ".validate": "newData.isString()"
+              },
+              "uid": {
+                ".validate": "newData.isString()"
+              },
+              "at": {
+                ".validate": "newData.isNumber()"
+              },
+              "name": {
+                ".validate": "newData.isString()"
+              },
+              "target": {
+                ".validate": "newData.isString()"
+              },
+              "owner": {
+                ".validate": "newData.isString()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        },
+        "presence": {
+          ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('rooms/1004/members').child(auth.uid).exists())",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (root.child('admins').child(auth.uid).val() === true || root.child('rooms/1004/members').child(auth.uid).exists())",
+            ".validate": "newData.hasChildren(['at','name']) && newData.child('at').isNumber() && newData.child('at').val() <= now + 10000 && newData.child('at').val() >= now - 60000 && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 16",
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "name": {
+              ".validate": "newData.isString()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "chat": {
+          ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('rooms/1004/members').child(auth.uid).exists())",
+          "$msg": {
+            ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true && !newData.exists()) || ((root.child('admins').child(auth.uid).val() === true || root.child('rooms/1004/members').child(auth.uid).exists()) && !data.exists() && newData.exists()))",
+            ".validate": "newData.hasChildren(['uid','name','text','at']) && newData.child('uid').val() === auth.uid && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 16 && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 250 && newData.child('at').isNumber() && newData.child('at').val() <= now + 10000 && newData.child('at').val() >= now - 60000",
+            "uid": {
+              ".validate": "newData.isString()"
+            },
+            "name": {
+              ".validate": "newData.isString()"
+            },
+            "text": {
+              ".validate": "newData.isString()"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "lootWheel": {
+          ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('rooms/1004/members').child(auth.uid).exists())",
+          ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+        }
+      }
+    },
+    "settings": {
+      "entryCodeHash": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{64}$/)"
+      }
+    },
+    "grand_prix_v1": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('rooms/1004/members').child(auth.uid).exists())",
+      ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('rooms/1004/members').child(auth.uid).exists())"
+    },
+    "webWheel": {
+      "1004": {
+        "lootWheel": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+        },
+        "webPresence": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['name','at']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 16 && newData.child('at').isNumber()",
+            "name": {
+              ".validate": "newData.isString()"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "chat": {
+          ".read": "auth != null",
+          ".indexOn": [
+            "at"
+          ],
+          "$msg": {
+            ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true && !newData.exists()) || (!data.exists() && newData.exists()))",
+            ".validate": "newData.hasChildren(['uid','name','text','at']) && newData.child('uid').val() === auth.uid && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 16 && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 250 && newData.child('at').isNumber() && newData.child('at').val() <= now + 10000 && newData.child('at').val() >= now - 60000",
+            "uid": {
+              ".validate": "newData.isString()"
+            },
+            "name": {
+              ".validate": "newData.isString()"
+            },
+            "text": {
+              ".validate": "newData.isString()"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "dogRaceV071": {
+      ".read": "auth != null",
+      "event": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".validate": "newData.hasChildren(['createdBy','at','status']) && newData.child('createdBy').val() === auth.uid && newData.child('at').isNumber() && newData.child('at').val() <= now + 10000 && newData.child('at').val() >= now - 60000 && newData.child('status').val() === 'lobby'",
+        "createdBy": {
+          ".validate": "newData.isString()"
+        },
+        "at": {
+          ".validate": "newData.isNumber()"
+        },
+        "status": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "participants": {
+        "$uid": {
+          ".write": "auth != null && ((auth.uid === $uid && ((!data.exists() && !root.child('dogRaceV071/roundClock').exists() && root.child('dogRaceV071/event/status').val() === 'lobby' && newData.child('g').val() === 10000 && newData.child('claimKey').isString() && root.child('dogRaceV071/nicknameClaims').child(newData.child('claimKey').val()).val() === auth.uid && !newData.child('betRound').exists() && !newData.child('betAmount').exists() && !newData.child('betDog').exists() && !newData.child('paidRound').exists()) || (data.exists() && newData.exists() && root.child('dogRaceV071/roundClock/openedAt').isNumber() && now >= root.child('dogRaceV071/roundClock/openedAt').val() && now < root.child('dogRaceV071/roundClock').child('closesAt').val() && root.child('dogRaceV071/event').exists() && (!root.child('dogRaceV071/racePreview').exists() || root.child('dogRaceV071/racePreview').child('roundId').val() < root.child('dogRaceV071/roundClock').child('openedAt').val()) && (newData.child('claimKey').val() === data.child('claimKey').val()) && newData.child('name').val() === data.child('name').val() && newData.child('at').val() === data.child('at').val() && newData.child('g').val() === data.child('g').val() - newData.child('betAmount').val() && newData.child('betRound').val() === root.child('dogRaceV071/roundClock/openedAt').val() && data.child('betRound').val() !== newData.child('betRound').val() && newData.child('betAmount').isNumber() && newData.child('betAmount').val() >= 1 && newData.child('betAmount').val() <= data.child('g').val() && newData.child('betDog').isNumber() && newData.child('betDog').val() >= 0 && newData.child('betDog').val() <= 5 && newData.child('paidRound').val() === data.child('paidRound').val()))) || (root.child('admins').child(auth.uid).val() === true && data.exists() && newData.exists() && (newData.child('claimKey').val() === data.child('claimKey').val()) && newData.child('name').val() === data.child('name').val() && newData.child('at').val() === data.child('at').val() && newData.child('betRound').val() === data.child('betRound').val() && newData.child('betAmount').val() === data.child('betAmount').val() && newData.child('betDog').val() === data.child('betDog').val() && newData.child('paidRound').val() === data.child('betRound').val() && data.child('paidRound').val() !== data.child('betRound').val() && root.child('dogRaceV071/racePreview').child('roundId').val() === data.child('betRound').val() && root.child('dogRaceV071/roundClock').child('openedAt').val() === data.child('betRound').val() && root.child('dogRaceV071/event').exists() && now >= root.child('dogRaceV071/racePreview/startedAt').val() + (root.child('dogRaceV071/racePreview/durationMs').val() === 25000 ? 25000 : (root.child('dogRaceV071/racePreview/durationMs').val() === 30000 ? 30000 : 35000)) && newData.child('g').isNumber() && newData.child('g').val() >= data.child('g').val() && ((data.child('betDog').val() !== root.child('dogRaceV071/racePreview').child('winner').val() && (newData.child('g').val() - data.child('g').val()) === 0) || (data.child('betDog').val() === root.child('dogRaceV071/racePreview').child('winner').val() && (newData.child('g').val() - data.child('g').val()) * (root.child('dogRaceV071/racePreview').child('winner').val() === 0 ? 35 : root.child('dogRaceV071/racePreview').child('winner').val() === 1 ? 25 : root.child('dogRaceV071/racePreview').child('winner').val() === 2 ? 18 : root.child('dogRaceV071/racePreview').child('winner').val() === 3 ? 12 : root.child('dogRaceV071/racePreview').child('winner').val() === 4 ? 7 : 3) - data.child('betAmount').val() * 100 <= (root.child('dogRaceV071/racePreview').child('winner').val() === 0 ? 35 : root.child('dogRaceV071/racePreview').child('winner').val() === 1 ? 25 : root.child('dogRaceV071/racePreview').child('winner').val() === 2 ? 18 : root.child('dogRaceV071/racePreview').child('winner').val() === 3 ? 12 : root.child('dogRaceV071/racePreview').child('winner').val() === 4 ? 7 : 3) / 2 && (newData.child('g').val() - data.child('g').val()) * (root.child('dogRaceV071/racePreview').child('winner').val() === 0 ? 35 : root.child('dogRaceV071/racePreview').child('winner').val() === 1 ? 25 : root.child('dogRaceV071/racePreview').child('winner').val() === 2 ? 18 : root.child('dogRaceV071/racePreview').child('winner').val() === 3 ? 12 : root.child('dogRaceV071/racePreview').child('winner').val() === 4 ? 7 : 3) - data.child('betAmount').val() * 100 > -(root.child('dogRaceV071/racePreview').child('winner').val() === 0 ? 35 : root.child('dogRaceV071/racePreview').child('winner').val() === 1 ? 25 : root.child('dogRaceV071/racePreview').child('winner').val() === 2 ? 18 : root.child('dogRaceV071/racePreview').child('winner').val() === 3 ? 12 : root.child('dogRaceV071/racePreview').child('winner').val() === 4 ? 7 : 3) / 2))))",
+          ".validate": "newData.hasChildren(['name','g','at']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 16 && newData.child('g').isNumber() && newData.child('g').val() >= 0 && newData.child('at').isNumber() && newData.child('at').val() <= now + 10000 && newData.child('claimKey').isString() && newData.child('g').val() % 1 === 0 && newData.child('g').val() <= 9007199254740991",
+          "name": {
+            ".validate": "newData.isString()"
+          },
+          "g": {
+            ".validate": "newData.isNumber()"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          },
+          "betRound": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0"
+          },
+          "betAmount": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0"
+          },
+          "betDog": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0"
+          },
+          "paidRound": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0"
+          },
+          "claimKey": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+          }
+        },
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && !newData.exists()"
+      },
+      "presence": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['at']) && newData.child('at').isNumber() && newData.child('at').val() <= now + 10000 && newData.child('at').val() >= now - 60000",
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "roundClock": {
+        ".write": "(auth != null && root.child('admins').child(auth.uid).val() === true) && (!newData.exists() || (root.child('dogRaceV071/event').exists() && root.child('dogRaceAwardsV1').child(root.child('dogRaceV071/event/at').val() + '').child('config').exists() && (!data.exists() || (root.child('dogRaceV071/roundResults').child(root.child('dogRaceV071/roundClock').child('openedAt').val() + '').exists() && root.child('dogRaceV071/racePreview').child('race').val() < 10 && newData.child('openedAt').val() > data.child('openedAt').val()))))",
+        ".validate": "newData.hasChildren(['openedBy','openedAt','closesAt']) && newData.child('openedBy').val() === auth.uid && newData.child('openedAt').isNumber() && newData.child('openedAt').val() <= now + 10000 && newData.child('openedAt').val() >= now - 60000 && newData.child('closesAt').val() === newData.child('openedAt').val() + 30000",
+        "openedBy": {
+          ".validate": "newData.isString()"
+        },
+        "openedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "closesAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "racePreview": {
+        ".write": "(auth != null && root.child('admins').child(auth.uid).val() === true) && (!newData.exists() || (root.child('dogRaceV071/event').exists() && root.child('dogRaceV071/roundClock').exists() && now >= root.child('dogRaceV071/roundClock').child('closesAt').val() && newData.child('roundId').val() === root.child('dogRaceV071/roundClock').child('openedAt').val() && ((!data.exists() && newData.child('race').val() === 1) || (data.exists() && data.child('roundId').val() < newData.child('roundId').val() && newData.child('race').val() === data.child('race').val() + 1))))",
+        ".validate": "newData.hasChildren(['id','createdBy','startedAt','race','winner','order','seed','durationMs']) && newData.child('createdBy').val() === auth.uid && newData.child('id').isString() && newData.child('id').val().length <= 100 && newData.child('startedAt').isNumber() && newData.child('startedAt').val() <= now + 10000 && newData.child('startedAt').val() >= now - 60000 && newData.child('race').isNumber() && newData.child('race').val() >= 1 && newData.child('race').val() <= 10 && newData.child('winner').isNumber() && newData.child('winner').val() >= 0 && newData.child('winner').val() <= 5 && newData.child('seed').isNumber() && newData.child('order').hasChildren(['0','1','2','3','4','5']) && newData.child('roundId').isNumber() && newData.child('winner').val() % 1 === 0 && newData.child('order/0').val() === newData.child('winner').val()",
+        "id": {
+          ".validate": "newData.isString()"
+        },
+        "createdBy": {
+          ".validate": "newData.isString()"
+        },
+        "startedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "race": {
+          ".validate": "newData.isNumber()"
+        },
+        "winner": {
+          ".validate": "newData.isNumber()"
+        },
+        "seed": {
+          ".validate": "newData.isNumber()"
+        },
+        "order": {
+          ".validate": "newData.hasChildren(['0','1','2','3','4','5'])"
+        },
+        "$other": {
+          ".validate": false
+        },
+        "roundId": {
+          ".validate": "newData.isNumber()"
+        },
+        "durationMs": {
+          ".validate": "newData.isNumber() && newData.val() === 25000"
+        }
+      },
+      "nicknameClaims": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && !newData.exists()",
+        "$key": {
+          ".write": "auth != null && !root.child('dogRaceV071/roundClock').exists() && root.child('dogRaceV071/event/status').val() === 'lobby' && !data.exists() && newData.val() === auth.uid",
+          ".validate": "newData.isString() && newData.val() === auth.uid"
+        }
+      },
+      "roundResults": {
+        ".write": "(auth != null && root.child('admins').child(auth.uid).val() === true) && !newData.exists()",
+        "$round": {
+          ".write": "(auth != null && root.child('admins').child(auth.uid).val() === true) && !data.exists() && root.child('dogRaceV071/event').exists() && root.child('dogRaceV071/racePreview').child('roundId').val() === root.child('dogRaceV071/roundClock').child('openedAt').val() && now >= root.child('dogRaceV071/racePreview').child('startedAt').val() + (root.child('dogRaceV071/racePreview/durationMs').val() === 25000 ? 25000 : (root.child('dogRaceV071/racePreview/durationMs').val() === 30000 ? 30000 : 35000)) && $round === (root.child('dogRaceV071/roundClock').child('openedAt').val() + '')",
+          ".validate": "newData.hasChildren(['roundId','race','winner','count','at']) && newData.child('roundId').val() === root.child('dogRaceV071/roundClock').child('openedAt').val() && newData.child('race').val() === root.child('dogRaceV071/racePreview').child('race').val() && newData.child('winner').val() === root.child('dogRaceV071/racePreview').child('winner').val() && newData.child('count').isNumber() && newData.child('count').val() >= 0 && newData.child('at').isNumber()",
+          "roundId": {
+            ".validate": "newData.isNumber()"
+          },
+          "race": {
+            ".validate": "newData.isNumber()"
+          },
+          "winner": {
+            ".validate": "newData.isNumber()"
+          },
+          "count": {
+            ".validate": "newData.isNumber()"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "dogRaceAwardsV1": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$event": {
+        ".read": "auth != null && ((root.child('dogRaceV071/event/at').val() + '') === $event)",
+        "config": {
+          ".write": "(auth != null && root.child('admins').child(auth.uid).val() === true) && ((root.child('dogRaceV071/event/at').val() + '') === $event) && !root.child('dogRaceV071/roundClock').exists() && newData.exists()",
+          ".validate": "newData.hasChild('base')",
+          "base": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 1000000000000"
+          },
+          "cash": {
+            "$n": {
+              ".validate": "newData.hasChildren(['name','amount'])",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+              },
+              "amount": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000000"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "gifts": {
+            "$n": {
+              ".validate": "newData.hasChildren(['name','item','qty','count'])",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+              },
+              "item": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+              },
+              "qty": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000"
+              },
+              "count": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 100"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "result": {
+          ".write": "(auth != null && root.child('admins').child(auth.uid).val() === true) && ((root.child('dogRaceV071/event/at').val() + '') === $event) && (root.child('dogRaceV071/racePreview/race').val() === 10 && root.child('dogRaceV071/roundResults').child(root.child('dogRaceV071/roundClock/openedAt').val() + '').exists()) && !data.exists() && newData.exists() && root.child('dogRaceAwardsV1').child($event).child('config').exists()",
+          ".validate": "newData.hasChildren(['total','totalG','unallocated','rows','at']) && newData.child('total').isNumber() && newData.child('totalG').isString() && newData.child('unallocated').isNumber() && newData.child('at').isNumber()"
+        },
+        "paid": {
+          "$uid": {
+            ".write": "(auth != null && root.child('admins').child(auth.uid).val() === true) && root.child('dogRaceAwardsV1').child($event).child('result').exists() && newData.exists() && root.child('dogRaceAwardsV1').child($event).child('result/rows').exists()",
+            ".validate": "newData.isBoolean()"
+          }
+        },
+        "giftPaid": {
+          "$draw": {
+            ".write": "auth != null && root.child('admins').child(auth.uid).val() === true && root.child('dogRaceAwardsV1').child($event).child('result/draws').child($draw).exists() && newData.exists()",
+            ".validate": "newData.isBoolean()"
+          }
+        }
+      }
+    }
+  }
+}
