@@ -2,13 +2,13 @@ import {initializeApp,getApps,getApp} from 'https://www.gstatic.com/firebasejs/1
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {getDatabase,ref,onValue,get,set,onDisconnect,serverTimestamp,runTransaction,push,query,orderByChild,limitToLast,update} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 import {firebaseConfig} from './config.js';
-import {stateOf} from './dograce-v076-core.js?v=0778';
+import {stateOf} from './dograce-v076-core.js?v=07781';
 import {resetAllowed} from './dograce-admin-core.js?v=0773';
 const app=getApps().length?getApp():initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),base='dogRaceV071';
 let user=null,admin=false,nickname='',event=null,roundClock=null,sharedState={},participants={},presence={},unsubscribe=[],connected=false,authGeneration=0,presenceGeneration=0,serverOffset=0,serverReady=false;
 const $=id=>document.getElementById(id);
 const box=document.createElement('div');box.className='panel';box.id='onlineLobby';box.style.cssText='margin:8px;border:1px solid #b99555;padding:12px';
-box.innerHTML='<div class="row"><h2>🏁 V0.7.7.7 · 실시간 공용 대기실</h2><span id="onlineStatus" class="muted">로그인 확인 중…</span></div><div class="controls"><button id="createEvent" hidden>이벤트 방 생성</button><button id="resetOnlineEvent" hidden>공용 이벤트 초기화</button><button id="joinEvent" disabled>참가 신청 · 10,000G</button></div><div class="notice" id="onlineNotice">참가 신청 후 공용 가상 G 경주에 참여할 수 있습니다. G는 무료 경기 점수이며 실제 지급은 관리자 별도 처리입니다.</div><div class="rank-scroll" id="onlinePlayers" style="height:135px;margin-top:8px"></div>';
+box.innerHTML='<div class="row"><h2>🏁 V0.7.7.8.1 · 실시간 공용 대기실</h2><span id="onlineStatus" class="muted">로그인 확인 중…</span></div><div class="controls"><button id="createEvent" hidden>이벤트 방 생성</button><button id="resetOnlineEvent" hidden>공용 이벤트 초기화</button><button id="joinEvent" disabled>참가 신청 · 10,000G</button></div><div class="notice" id="onlineNotice">참가 신청 후 공용 가상 G 경주에 참여할 수 있습니다. G는 무료 경기 점수이며 실제 지급은 관리자 별도 처리입니다.</div><div class="rank-scroll" id="onlinePlayers" style="height:135px;margin-top:8px"></div>';
 document.getElementById('sharedMiddle').prepend(box);
 // Local race controls are for authenticated admin rehearsal only.
 function applyRole(){
