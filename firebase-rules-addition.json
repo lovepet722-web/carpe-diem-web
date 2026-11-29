@@ -1,0 +1,31 @@
+{
+  "dogRaceV071": {
+    ".read": "auth != null",
+    ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+    "event": {
+      ".validate": "newData.hasChildren(['createdBy','at','status']) && newData.child('createdBy').val() === auth.uid && newData.child('at').isNumber() && newData.child('at').val() <= now + 10000 && newData.child('at').val() >= now - 60000 && newData.child('status').val() === 'lobby'",
+      "createdBy": { ".validate": "newData.isString()" },
+      "at": { ".validate": "newData.isNumber()" },
+      "status": { ".validate": "newData.isString()" },
+      "$other": { ".validate": false }
+    },
+    "participants": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && root.child('dogRaceV071/event/status').val() === 'lobby' && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['name','g','at']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 16 && newData.child('g').val() === 10000 && newData.child('at').isNumber() && newData.child('at').val() <= now + 10000 && newData.child('at').val() >= now - 60000",
+        "name": { ".validate": "newData.isString()" },
+        "g": { ".validate": "newData.isNumber()" },
+        "at": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+    "presence": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['at']) && newData.child('at').isNumber() && newData.child('at').val() <= now + 10000 && newData.child('at').val() >= now - 60000",
+        "at": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+import {initializeApp,getApps,getApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getDatabase,ref,onValue,get,set,onDisconnect,serverTimestamp,runTransaction,push,query,orderByChild,limitToLast,update} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
+import {firebaseConfig} from './config.js';
+const app=getApps().length?getApp():initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),base='dogRaceV071';
+let user=null,admin=false,nickname='',event=null,participants={},presence={},unsubscribe=[],connected=false;
+const $=id=>document.getElementById(id);
+const box=document.createElement('div');box.className='panel';box.id='onlineLobby';box.style.cssText='margin:8px;border:1px solid #b99555;padding:12px';
+box.innerHTML='<div class="row"><h2>🏁 V0.7.6 · 실시간 공용 대기실</h2><span id="onlineStatus" class="muted">로그인 확인 중…</span></div><div class="controls"><button id="createEvent" hidden>이벤트 방 생성</button><button id="resetOnlineEvent" hidden>공용 이벤트 초기화</button><button id="joinEvent" disabled>참가 신청 · 10,000G</button></div><div class="notice" id="onlineNotice">참가 신청 후 공용 가상 G 경주에 참여할 수 있습니다. G는 환전·상품 교환 불가입니다.</div><div class="rank-scroll" id="onlinePlayers" style="height:135px;margin-top:8px"></div>';
+document.querySelector('.wrap')?.before(box);
+// Local race controls are for authenticated admin rehearsal only.
+function applyRole(){
+  document.body.classList.toggle('race-parent-admin',admin);
+  const ids=['raceAdminPanel','racePrizePanel','demoBtn'];
+  for(const id of ids){const el=$(id);if(el)el.hidden=!admin;}
+  for(const id of ['betBtn','amount']){const el=$(id);if(el&&!admin){el.disabled=true;el.title='공용 베팅은 다음 버전에서 제공됩니다';}}
+  const note=$('message');if(note&&!admin)note.textContent='공용 경주 진행 상태는 상단 패널에서 확인하세요.';
+}
+// Existing local race script may re-render buttons; block actions for non-admin users.
+for(const id of ['openBtn','startBtn','nextBtn','resetBtn','prizeBtn','demoBtn','betBtn']){
+ const el=$(id);if(el)el.addEventListener('click',e=>{if(!admin){e.stopImmediatePropagation();e.preventDefault();}},true);
+}
+const status=s=>$('onlineStatus').textContent=s;
+const safeName=s=>String(s||'길드원').trim().slice(0,16);
+function render(){const entries=Object.entries(participants||{}),now=Date.now();$('joinEvent').disabled=!user||!event||!!participants[user.uid];$('createEvent').disabled=!!event;$('joinEvent').textContent=user&&participants[user.uid]?'✓ 참가 완료 (10,000G)':'참가 신청 · 10,000G';$('onlinePlayers').replaceChildren();for(const [uid,p] of entries.sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name)))){const row=document.createElement('div');row.className='rankrow';const online=presence[uid]&&typeof presence[uid].at==='number'&&now-presence[uid].at<90000;const a=document.createElement('span'),b=document.createElement('span'),c=document.createElement('span');a.textContent=online?'🟢':'⚪';b.textContent=safeName(p.name)+(uid===user?.uid?' (나)':'');c.textContent=Number(p.g||0).toLocaleString('ko-KR')+'G';row.append(a,b,c);$('onlinePlayers').append(row)}status(event?`방 개설됨 · 참가 ${entries.length}명 · 접속 ${entries.filter(([uid])=>presence[uid]&&Date.now()-presence[uid].at<90000).length}명`:'이벤트 방 개설 대기');}
+function cleanup(){unsubscribe.forEach(fn=>fn());unsubscribe=[];if(window.__racePresenceTimer)clearInterval(window.__racePresenceTimer);connected=false;admin=false;const create=$('createEvent');if(create)create.hidden=true;const reset=$('resetOnlineEvent');if(reset)reset.hidden=true;applyRole();}
+window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==window.parent||e.data?.type!=='carpe-race-identity-v071')return;nickname=safeName(e.data.name);});
+window.parent.postMessage({type:'carpe-race-request-identity-v071'},location.origin);
+onAuthStateChanged(auth,async u=>{cleanup();user=u;if(!u){admin=false;applyRole();status('홈페이지 로그인 필요');return}try{try{admin=(await get(ref(db,'admins/'+u.uid))).val()===true;}catch(err){admin=false;} $('createEvent').hidden=!admin;$('resetOnlineEvent').hidden=!admin;applyRole();unsubscribe.push(onValue(ref(db,base+'/event'),snap=>{event=snap.val();render()},err=>status('이벤트 조회 오류: '+err.message)));unsubscribe.push(onValue(ref(db,base+'/participants'),snap=>{participants=snap.val()||{};render()},err=>status('참가자 조회 오류: '+err.message)));unsubscribe.push(onValue(ref(db,base+'/presence'),snap=>{presence=snap.val()||{};render()},err=>status('접속 조회 오류: '+err.message)));connected=true;const myPresence=ref(db,base+'/presence/'+u.uid);await onDisconnect(myPresence).remove();const heartbeat=()=>set(myPresence,{at:serverTimestamp()}).catch(()=>{});heartbeat();if(window.__racePresenceTimer)clearInterval(window.__racePresenceTimer);window.__racePresenceTimer=setInterval(heartbeat,30000);render()}catch(err){status('연결 오류: '+err.message)}});
+$('resetOnlineEvent').onclick=async()=>{if(!admin||!user)return;if(!confirm('공용 이벤트·참가자·베팅 타이머·경주 시연 데이터를 모두 삭제하고 새 이벤트를 준비할까요?\n길드원 로그인·승인·공용 채팅은 유지됩니다.'))return;try{await update(ref(db,base),{event:null,participants:null,roundClock:null,racePreview:null,nicknameClaims:null,roundResults:null});window.carpeResetLocalPreview?.();alert('공용 이벤트 초기화 완료. 새 이벤트 방을 생성해 주세요.');}catch(err){alert('공용 초기화 실패: '+err.message)}};
+$('createEvent').onclick=async()=>{if(!admin||!user||event)return;try{const result=await runTransaction(ref(db,base+'/event'),old=>old||{createdBy:user.uid,at:Date.now(),status:'lobby'},{applyLocally:false});if(!result.committed)alert('이미 이벤트 방이 생성되어 있습니다.')}catch(err){alert('이벤트 생성 실패: '+err.message)}};
+
+$('joinEvent').onclick=async()=>{if(!user||!event)return;if(!nickname){alert('길드 닉네임 확인 중입니다. 다시 시도하세요.');return;}const name=safeName(nickname);const key=name.trim().normalize('NFKC').replace(/\s+/g,'').toLocaleLowerCase();if(!key){alert('닉네임을 확인해 주세요.');return;}const claimKey=Array.from(new TextEncoder().encode(key),b=>b.toString(16).padStart(2,'0')).join('');const claimRef=ref(db,base+'/nicknameClaims/'+claimKey);let claimed=false;try{
+ if(participants[user.uid]){alert('이미 참가한 계정입니다.');return;}
+ const existing=(await get(claimRef)).val();const claim=existing===user.uid?{snapshot:{val:()=>existing}}:await runTransaction(claimRef,old=>old===null?user.uid:undefined,{applyLocally:false});if(claim.snapshot.val()!==user.uid){alert('이미 사용 중인 닉네임입니다.');return;}claimed=true;
+ const result=await runTransaction(ref(db,base+'/participants/'+user.uid),old=>old?undefined:{name,g:10000,at:Date.now(),claimKey},{applyLocally:false});if(!result.committed)alert('이미 참가한 계정입니다.');
+ }catch(err){alert('참가 실패: '+err.message)}
+ // Nickname reservation persists for this event, even if participation write fails. Admin reset clears it.
+};
+// V0.7.1 lobby-only: prevent local controls from being mistaken for synchronized multiplayer.
+applyRole();const warning=document.createElement('div');warning.className='notice warning';warning.textContent='공용 가상 G 경주 · 환전 및 상품 교환 불가';document.querySelector('.wrap>section')?.prepend(warning);
+
+// V0.7.3: share the existing guild chat (same RTDB path as the wheel).
+const chatRef=ref(db,'webWheel/1004/chat');
+let chatReady=false;
+function showRaceChatError(message){
+  const chat=$('chat');if(!chat)return;
+  const row=document.createElement('div');row.className='msg';row.textContent=message;chat.append(row);
+}
+function connectRaceChat(){
+  if(chatReady)return;chatReady=true;
+  unsubscribe.push(onValue(query(chatRef,orderByChild('at'),limitToLast(120)),snapshot=>{
+    const chat=$('chat');if(!chat)return;
+    const nearBottom=chat.scrollHeight-chat.scrollTop-chat.clientHeight<65;
+    chat.replaceChildren();const now=Date.now();
+    for(const message of Object.values(snapshot.val()||{})){
+      if(!message||typeof message.at!=='number'||now-message.at>86400000)continue;
+      const row=document.createElement('div');row.className='msg';
+      const name=document.createElement('b');name.textContent='['+safeName(message.name)+'] ';
+      row.append(name,document.createTextNode(String(message.text||'')));
+      chat.append(row);
+    }
+    if(nearBottom)chat.scrollTop=chat.scrollHeight;
+  },error=>showRaceChatError('채팅 읽기 오류: '+error.message)));
+}
+// Capture before the old local-only handler; keep the old race simulation unchanged.
+$('chatForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();e.stopImmediatePropagation();
+  const input=$('chatInput'),message=input.value.trim();if(!message)return;
+  if(!auth.currentUser){showRaceChatError('로그인이 필요합니다.');return;}
+  try{
+    await set(push(chatRef),{uid:auth.currentUser.uid,name:safeName(nickname||'길드원'),text:message,at:serverTimestamp()});
+    input.value='';
+  }catch(error){showRaceChatError('채팅 전송 실패: '+error.message);}
+},true);
+// Authentication is already established by the parent page on the same origin.
+onAuthStateChanged(auth,u=>{if(u)connectRaceChat();});
+

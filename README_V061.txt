@@ -1,0 +1,1 @@
+CARPE DIEM V0.6.1 wide-screen layout update\nChanged: race tab width, responsive iframe layout, dynamic iframe height.\nUnchanged: Firebase login, wheel, local race betting, race logic.\nLocal test only. Do not push unlicensed third-party game assets to public repositories.\n

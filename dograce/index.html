@@ -3,11 +3,103 @@
 
 /* V0.5.2 */
 .track{height:468px;padding:8px 10px}.lane{height:75px}.finish{right:6%;border-right:0;width:15px;background:repeating-conic-gradient(#f5f5f5 0% 25%,#1b1b1b 0% 50%) 50%/15px 18px;opacity:.85}.dog{will-change:transform}.dog canvas{image-rendering:auto}.race-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:5}.race-overlay.hide{display:none!important}.race-overlay span{background:#13171de8;border:2px solid #e6bb69;border-radius:12px;padding:14px 24px;font-size:25px;color:#ffd17c;font-weight:900;text-align:center;box-shadow:0 8px 25px #0008}.last-count{color:#ff6d53!important;animation:pulse .5s infinite alternate}@keyframes pulse{to{transform:scale(1.14)}}.fixed-self{background:#393123;border:1px solid #a3834c;border-radius:7px;padding:11px;margin:8px 0}.fixed-self strong{color:#ffd37d;font-size:17px}.history{max-height:250px;overflow-y:auto}.history-row{padding:9px 0;border-bottom:1px solid #414141;font-size:12px;line-height:1.7}.history-row b{color:#e8bd70}.race-time{font-size:15px;font-weight:800;color:#ffcd77}.phase-last{font-size:24px!important;color:#ff6d53!important}.finish-winner{box-shadow:inset 0 0 0 2px #ffcf71;background-color:#7e5c3055}.track .lane{z-index:1}.track .finish{z-index:2;pointer-events:none}.track .race-overlay{z-index:5}
-</style></head><body><header><div><div class="brand">CARPE DIEM</div><div class="sub">DOG RACING CHAMPIONSHIP · LOCAL RACE TEST V0.5.2</div></div><div><div class="muted">금일 총 우승 상금</div><div class="prize" id="prize">100,000 P</div></div><div class="status"><div class="pill" id="raceNum">RACE 1 / 10</div><div class="pill" id="phase">시작 전</div></div></header><main class="wrap"><section><div class="panel"><div class="row"><h2>경주 화면 · 우승 전용</h2><span class="muted">6마리 자동 경주</span></div><div class="track" id="track"><div class="finish"></div></div><div class="row" style="margin-top:8px"><span class="race-time" id="raceClock">경주 준비</span><span class="muted">25초 경주 · 마지막 5초 스퍼트</span></div><div class="dog-grid-label">우승 강아지 선택 · 1마리</div><div class="dogs" id="dogs"></div><div class="bet"><label>베팅 금액 (G)<input type="number" id="amount" min="1" step="1" value="1000"></label><div><div class="muted">예상 당첨금 (원금 포함)</div><div class="prize" style="font-size:20px" id="expected">—</div></div><button id="betBtn">베팅 확정</button></div><div class="info"><div>내 보유 G<strong id="balance">10,000G</strong></div><div>선택 강아지<strong id="selection">미선택</strong></div><div>베팅 G<strong id="stake">—</strong></div><div>내 순위<strong id="myRank">1위</strong></div></div><div class="notice" id="message">관리자가 베팅 접수를 열면 30초 동안 선택할 수 있습니다.</div></div><details class="panel compact-admin"><summary>관리자 진행 · 베팅 접수 / 경주 시작 / 다음 Race</summary><div class="controls"><button id="openBtn">30초 베팅 열기</button><button id="startBtn" disabled>경주 START</button><button id="nextBtn" disabled>다음 Race</button><button id="resetBtn">이벤트 초기화</button></div><div class="notice">로컬 테스트용. Firebase 동기화와 실제 관리자 권한 검증은 미구현.</div></details><div class="panel hide" id="resultPanel"><h2>경기 결과 / 최종 상금 정산</h2><div class="summary" id="result"></div></div></section><aside class="side"><div class="panel"><h2>관리자 금일 상금 설정</h2><div class="admin"><input id="prizeInput" type="number" min="0" step="1" value="100000"><button id="prizeBtn">상금 적용</button></div><div class="notice">첫 경기 시작 전까지 변경 가능. 설정한 P는 최종 G 비율로만 배분합니다.</div></div><div class="panel"><div class="row"><h2>참가자 G 현황</h2><span class="muted" id="count">참가 1명 · 접속 1명</span></div><div class="rankrow"><b>순위</b><b>닉네임</b><b style="text-align:right">보유 G</b></div><div class="fixed-self" id="selfPanel">내 순위 · 1위 / 10,000G / 예상 100,000P</div><div class="rank-scroll" id="ranks"></div><div class="controls"><button id="demoBtn">38명 테스트 참가자 추가</button></div><div class="notice">참가 인원 증가 시 목록 내부만 스크롤됩니다. 시연 인원은 실제 접속자가 아닙니다.</div></div><div class="panel"><h2>경주별 베팅·결과 기록</h2><div class="history" id="history"><div class="muted">아직 종료된 경기가 없습니다.</div></div></div><div class="panel"><h2>길드 채팅 · 로컬 테스트</h2><div class="chat" id="chat"><div class="msg"><b>시스템:</b> 이 채팅은 이 브라우저에서만 표시됩니다.</div></div><form class="chat-form" id="chatForm"><input id="chatInput" maxlength="300" placeholder="메시지 입력"><button>전송</button></form></div></aside></main><script>const N=['PSYCHO','ALL SATURDAYS','THE NORMAN','T-REX','NICE TUFT','BALOO'],P=[35,25,18,12,7,3];
+
+/* V0.6.1: responsive race canvas, expanded width */
+.wrap{max-width:none;width:100%;grid-template-columns:minmax(0,3fr) minmax(310px,1fr);gap:clamp(10px,1vw,20px);padding:clamp(8px,1vw,16px)}
+.wrap>*,.panel,.side{min-width:0}
+@media(max-width:1080px){.wrap{grid-template-columns:minmax(0,1fr)}.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+@media(max-width:650px){.wrap{padding:6px;display:block}.side{display:block}.dogs{grid-template-columns:repeat(2,minmax(0,1fr))}.bet{grid-template-columns:1fr}}
+
+/* V0.6.3 - compact three-column race / ranking / chat layout */
+html,body{min-width:0}
+body{overflow-x:hidden}
+body>header{height:54px;padding:6px 16px;flex-wrap:nowrap}
+body>header .brand{font-size:18px}
+body>header .sub{display:none}
+body>header .prize{font-size:23px}
+body>header .pill{padding:7px 12px;font-size:14px}
+.wrap{width:100%;max-width:none;margin:0;display:grid;grid-template-columns:minmax(0,6fr) minmax(230px,2fr) minmax(250px,2fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:8px;align-items:stretch;min-height:0;height:calc(100dvh - 54px)}
+.wrap>section{grid-column:1;grid-row:1/4;min-width:0;min-height:0;display:flex;flex-direction:column;gap:7px}
+.wrap>section>.panel{margin:0;padding:10px}
+.wrap>section>.panel:first-child{flex:0 0 auto}
+.wrap>section>details{flex:0 0 auto}
+.wrap>section>#resultPanel:not(.hide){flex:0 0 auto}
+.wrap>.side{display:contents}
+.wrap>.side>.panel{min-width:0;min-height:0;margin:0;padding:10px}
+.wrap>.side>.panel:nth-child(1){grid-column:2;grid-row:1}
+.wrap>.side>.panel:nth-child(1) .notice{display:none}
+.wrap>.side>.panel:nth-child(2){grid-column:2;grid-row:2;display:flex;flex-direction:column}
+.wrap>.side>.panel:nth-child(2) .rank-scroll{height:auto;min-height:0;flex:1;overflow-y:auto}
+.wrap>.side>.panel:nth-child(2) .notice{display:none}
+.wrap>.side>.panel:nth-child(2) .controls{margin-top:6px}
+.wrap>.side>.panel:nth-child(2) #demoBtn{font-size:11px;padding:6px 8px}
+.wrap>.side>.panel:nth-child(3){grid-column:2;grid-row:3;max-height:125px;overflow:hidden}
+.wrap>.side>.panel:nth-child(3) .history{max-height:85px;overflow-y:auto}
+.wrap>.side>.panel:nth-child(4){grid-column:3;grid-row:1/4;display:flex;flex-direction:column}
+.wrap>.side>.panel:nth-child(4) .chat{height:auto;min-height:0;flex:1;overflow-y:auto}
+.wrap>.side>.panel:nth-child(4) .chat-form{flex:0 0 auto}
+.wrap>.side>.panel:nth-child(4) h2{margin-bottom:8px}
+.track{padding:5px}
+.lane{height:clamp(49px,6.1vh,68px)}
+.dog{transform-origin:left center}
+.dog canvas{max-width:100%}
+.dogs{gap:6px;margin-top:7px}
+.pick{padding:7px}
+.bet{margin-top:7px;gap:7px}
+.info{margin-top:7px;gap:6px}
+.info div{padding:6px}
+.info strong{font-size:14px}
+.dog-grid-label{margin-top:7px}
+.wrap>section>.panel .notice{margin-top:5px}
+.wrap h2{font-size:13px;margin-bottom:6px}
+@media(max-width:1250px){
+ .wrap{grid-template-columns:minmax(0,5fr) minmax(220px,2fr) minmax(220px,2fr)}
+ .lane{height:clamp(47px,5.8vh,62px)}
+ .pick{padding:5px}
+}
+@media(max-width:980px), (max-height:720px){
+ .wrap{height:auto;min-height:calc(100dvh - 54px);grid-template-columns:minmax(0,3fr) minmax(240px,1fr);grid-template-rows:auto auto auto}
+ .wrap>section{grid-column:1;grid-row:1/4}
+ .wrap>.side>.panel:nth-child(1){grid-column:2;grid-row:1}
+ .wrap>.side>.panel:nth-child(2){grid-column:2;grid-row:2;min-height:250px;max-height:380px}
+ .wrap>.side>.panel:nth-child(3){grid-column:2;grid-row:3}
+ .wrap>.side>.panel:nth-child(4){grid-column:1/3;grid-row:4;min-height:240px;max-height:330px}
+}
+@media(max-width:680px){
+ body>header{padding:5px 8px;gap:4px}
+ body>header .brand{font-size:13px}
+ body>header .prize{font-size:17px}
+ body>header .pill{font-size:11px;padding:5px}
+ .wrap{display:flex;flex-direction:column;height:auto;padding:5px}
+ .wrap>.side{display:flex;flex-direction:column;gap:7px}
+ .wrap>.side>.panel:nth-child(2){min-height:220px}
+ .wrap>.side>.panel:nth-child(4){min-height:260px}
+ .dogs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bet{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .bet button{grid-column:1/3}
+ .info{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* V0.7.2.1: honor hidden even on CSS grid/flex panels */
+#raceAdminPanel[hidden],#racePrizePanel[hidden],#demoBtn[hidden]{display:none!important}
+/* V0.7.2.2: hide controls by default until parent confirms admin */
+#raceAdminPanel,#racePrizePanel,#demoBtn{display:none!important}
+body.race-parent-admin #raceAdminPanel{display:block!important}
+body.race-parent-admin #racePrizePanel{display:block!important}
+body.race-parent-admin #demoBtn{display:inline-block!important}
+
+/* V0.7.4-B.1: six equal-height lanes, including bottom lane */
+.track{display:grid!important;grid-template-rows:repeat(6,minmax(0,1fr))!important;align-content:stretch!important}
+.track>.lane{height:auto!important;min-height:0!important;width:100%!important}
+.track>.finish,.track>.race-overlay{position:absolute!important}
+
+
+/* Hide all local demo balances and prize conversion; shared module supplies the actual virtual standings. */
+header>div:nth-child(2), .bet, .info, #dogs, .dog-grid-label, #racePrizePanel, #demoBtn, #raceAdminPanel, #resultPanel, #message, #selfPanel, #ranks, #count, #history, .side>.panel:nth-child(2), .side>.panel:nth-child(3) {display:none!important;}
+</style></head><body><header><div><div class="brand">CARPE DIEM</div><div class="sub">DOG RACING CHAMPIONSHIP · V0.7.6 · VIRTUAL G</div></div><div><div class="muted">금일 총 우승 상금</div><div class="prize" id="prize">100,000 P</div></div><div class="status"><div class="pill" id="raceNum">RACE 1 / 10</div><div class="pill" id="phase">시작 전</div></div></header><main class="wrap"><section><div class="panel"><div class="row"><h2>경주 화면 · 우승 전용</h2><span class="muted">6마리 자동 경주</span></div><div class="track" id="track"><div class="finish"></div></div><div class="row" style="margin-top:8px"><span class="race-time" id="raceClock">경주 준비</span><span class="muted">35초 경주 · 마지막 5초 스퍼트</span></div><div class="dog-grid-label">강아지 선택 · 공용 베팅은 상단 전용 패널 이용</div><div class="dogs" id="dogs"></div><div class="bet"><label>베팅 금액 (G)<input type="number" id="amount" min="1" step="1" value="1000"></label><div><div class="muted">예상 당첨금 (원금 포함)</div><div class="prize" style="font-size:20px" id="expected">—</div></div><button id="betBtn">베팅 확정</button></div><div class="info"><div>내 보유 G<strong id="balance">10,000G</strong></div><div>선택 강아지<strong id="selection">미선택</strong></div><div>베팅 G<strong id="stake">—</strong></div><div>내 순위<strong id="myRank">1위</strong></div></div><div class="notice" id="message">관리자가 베팅 접수를 열면 30초 동안 선택할 수 있습니다.</div></div><details class="panel compact-admin" id="raceAdminPanel" hidden><summary>관리자 진행 · 베팅 접수 / 경주 시작 / 다음 Race</summary><div class="controls"><button id="openBtn">30초 베팅 열기</button><button id="startBtn" disabled>경주 START</button><button id="nextBtn" disabled>다음 Race</button><button id="resetBtn">이벤트 초기화</button></div><div class="notice">공용 가상 G 베팅 · 결과와 정산은 Firebase 테스트 데이터입니다.</div></details><div class="panel hide" id="resultPanel"><h2>경기 결과 / 최종 상금 정산</h2><div class="summary" id="result"></div></div></section><aside class="side"><div class="panel" id="racePrizePanel" hidden><h2>관리자 금일 상금 설정</h2><div class="admin"><input id="prizeInput" type="number" min="0" step="1" value="100000"><button id="prizeBtn">상금 적용</button></div><div class="notice">첫 경기 시작 전까지 변경 가능. 설정한 P는 최종 G 비율로만 배분합니다.</div></div><div class="panel"><div class="row"><h2>공용 순위는 상단에서 확인</h2><span class="muted" id="count">참가 1명 · 접속 1명</span></div><div class="rankrow"><b>순위</b><b>닉네임</b><b style="text-align:right">보유 G</b></div><div class="fixed-self" id="selfPanel">내 순위 · 1위 / 10,000G / 예상 100,000P</div><div class="rank-scroll" id="ranks"></div><div class="controls"><button id="demoBtn" hidden>38명 테스트 참가자 추가</button></div><div class="notice">참가 인원 증가 시 목록 내부만 스크롤됩니다. 시연 인원은 실제 접속자가 아닙니다.</div></div><div class="panel"><h2>공용 경기 기록은 상단에서 확인</h2><div class="history" id="history"><div class="muted">아직 종료된 경기가 없습니다.</div></div></div><div class="panel"><h2>길드 채팅 · 실시간</h2><div class="chat" id="chat"><div class="msg"><b>시스템:</b> 이 채팅은 이 브라우저에서만 표시됩니다.</div></div><form class="chat-form" id="chatForm"><input id="chatInput" maxlength="300" placeholder="메시지 입력"><button>전송</button></form></div></aside></main><script>const N=['PSYCHO','ALL SATURDAYS','THE NORMAN','T-REX','NICE TUFT','BALOO'],P=[35,25,18,12,7,3];
 const $=id=>document.getElementById(id),fmt=x=>Math.round(x).toLocaleString('ko-KR');
 let players=[{id:'me',name:'테스트 참가자 (나)',g:10000,online:true}],race=1,phase='idle',seconds=30,selected=null,bets={},winner=null,pool=100000,interval=null,anim=null,positions=Array(6).fill(0),locked=false,history=[],finishOrder=[],raceStartTime=0,preRaceRanks={};
 const sprites=Array.from({length:6},(_,i)=>{let im=new Image();im.src=`game/sprites/greyhound_${i+1}.png`;return im});
-let spriteFrame=0;function paintDogs(){spriteFrame++;for(let i=0;i<6;i++){let c=$('sprite'+i),img=sprites[i];if(!c||!img.complete||!img.naturalWidth)continue;let ctx=c.getContext('2d');ctx.clearRect(0,0,150,75);let f=phase==='racing'?spriteFrame:0;ctx.drawImage(img,(f%4)*338,Math.floor((f%24)/4)*170,338,170,0,0,150,75)}}setInterval(paintDogs,85/1.8);
+let spriteFrame=0;function paintDogs(){spriteFrame++;for(let i=0;i<6;i++){let c=$('sprite'+i),img=sprites[i];if(!c||!img.complete||!img.naturalWidth)continue;let ctx=c.getContext('2d');let f=phase==='racing'?spriteFrame:0;ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(img,((f%23)%4)*338,Math.floor((f%23)/4)*170,338,170,0,0,150,75)}}setInterval(paintDogs,85/(1.8*1.3));
 function odds(i){return 100/P[i]}function text(id,v){$(id).textContent=v}function rankList(){return [...players].sort((a,b)=>b.g-a.g||a.name.localeCompare(b.name))}function myRank(){return rankList().findIndex(p=>p.id==='me')+1}
 function drawTrack(){let t=$('track');t.innerHTML='<div class="finish"></div><div class="race-overlay hide" id="raceOverlay"><span id="overlayText"></span></div>';for(let i=0;i<6;i++){let lane=document.createElement('div');lane.className='lane';lane.id='lane'+i;let dog=document.createElement('span');dog.className='dog';dog.id='dog'+i;let cv=document.createElement('canvas');cv.id='sprite'+i;cv.width=150;cv.height=75;dog.append(cv);let label=document.createElement('span');label.className='lane-label';label.textContent=(i+1)+' · '+N[i];lane.append(dog,label);t.append(lane)}setPositions();paintDogs()}
 function setPositions(){for(let i=0;i<6;i++){let d=$('dog'+i);if(d)d.style.transform=`translateX(${positions[i].toFixed(1)}px)`}}
@@ -22,8 +114,51 @@ function startBet(){if(!(phase==='idle'||phase==='settled'))return;locked=true;p
 function bet(){let amt=Number($('amount').value);if(phase!=='betting'||selected===null||bets.me)return;if(!Number.isSafeInteger(amt)||amt<1||amt>players[0].g){alert('베팅 금액은 1G 이상, 현재 보유 G 이하여야 합니다.');return}bets.me={dog:selected,amount:amt};players[0].g-=amt;msg(`${N[selected]}에 ${fmt(amt)}G 베팅 확정. 변경할 수 없습니다.`);render()}
 function smooth(t){return t*t*(3-2*t)}
 function makeFinishOrder(w){let rest=[0,1,2,3,4,5].filter(x=>x!==w);for(let i=rest.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]]}return [w,...rest]}
-function beginRace(){if(phase!=='waiting')return;phase='racing';let pick=Math.random()*100,acc=0;winner=5;for(let i=0;i<6;i++){acc+=P[i];if(pick<acc){winner=i;break}}finishOrder=makeFinishOrder(winner);preRaceRanks=Object.fromEntries(rankList().map((p,i)=>[p.id,i+1]));positions=Array(6).fill(0);raceStartTime=performance.now();overlay('');msg('경주 시작! 25초 동안 자동 경주가 진행됩니다.');render();cancelAnimationFrame(anim);let seed=Array.from({length:6},(_,i)=>Math.random()*6.28);function step(now){if(phase!=='racing')return;let elapsed=Math.min(25,(now-raceStartTime)/1000),t=elapsed/25;let width=Math.max(0,$('track').clientWidth-180);let rankByDog=Object.fromEntries(finishOrder.map((d,i)=>[d,i]));for(let i=0;i<6;i++){let rank=rankByDog[i];let base=t*(.82+(5-rank)*.008);let mid=Math.sin(t*8+i*1.7+seed[i])*.055*Math.sin(Math.PI*t);let late=smooth(Math.max(0,(t-.8)/.2));let target=rank===0?1:.94-rank*.025;let progress=base*(1-late)+target*late;positions[i]=width*Math.max(0,Math.min(1,progress+mid*(1-late)))}setPositions();text('raceClock',`경주 ${elapsed.toFixed(1)} / 25.0초${elapsed>=20?' · 막판 스퍼트!':''}`);if(elapsed<25){anim=requestAnimationFrame(step)}else{anim=null;settle()}}anim=requestAnimationFrame(step)}
+function beginRace(shared=null){if(phase!=='waiting'&&phase!=='idle'&&phase!=='betting')return;phase='racing';let pick=Math.random()*100,acc=0;winner=5;for(let i=0;i<6;i++){acc+=P[i];if(pick<acc){winner=i;break}}if(shared){winner=shared.winner;finishOrder=shared.order.slice()}else{finishOrder=makeFinishOrder(winner)};preRaceRanks=Object.fromEntries(rankList().map((p,i)=>[p.id,i+1]));positions=Array(6).fill(0);raceStartTime=shared?shared.startedAt:Date.now();overlay('');msg('경주 시작! 35초 동안 자동 경주가 진행됩니다.');render();cancelAnimationFrame(anim);let seed=Array.from({length:6},(_,i)=>Math.sin((shared?.seed||1234)+i*77)*3.14);function step(now){if(phase!=='racing')return;let elapsed=Math.min(35,Math.max(0,((window.carpeServerNow?.()??Date.now())-raceStartTime)/1000)),t=elapsed/35;let width=Math.max(0,$('track').clientWidth-180);let rankByDog=Object.fromEntries(finishOrder.map((d,i)=>[d,i]));for(let i=0;i<6;i++){let rank=rankByDog[i];let base=t*(.82+(5-rank)*.008);let mid=Math.sin(t*8+i*1.7+seed[i])*.055*Math.sin(Math.PI*t);let late=smooth(Math.max(0,(t-.8)/.2));let target=rank===0?1:.94-rank*.025;let progress=base*(1-late)+target*late;positions[i]=width*Math.max(0,Math.min(1,progress+mid*(1-late)))}setPositions();text('raceClock',`경주 ${elapsed.toFixed(1)} / 35.0초${elapsed>=30?' · 막판 스퍼트!':''}`);if(elapsed<35){anim=requestAnimationFrame(step)}else{anim=null;settle()}}anim=requestAnimationFrame(step)}
 function drawHistory(){let el=$('history');el.replaceChildren();if(!history.length){el.innerHTML='<div class="muted">아직 종료된 경기가 없습니다.</div>';return}for(let h of [...history].reverse()){let r=document.createElement('div');r.className='history-row';let b=document.createElement('b');b.textContent=`${h.race}Race · 우승 ${h.winner+1}번 ${N[h.winner]}`;r.append(b,document.createElement('br'),document.createTextNode(`내 선택 ${h.dog===null?'미베팅':N[h.dog]} / 베팅 ${fmt(h.stake)}G / ${h.delta>=0?'+':''}${fmt(h.delta)}G / 잔액 ${fmt(h.balance)}G / ${h.from}위 → ${h.to}위`));el.append(r)}}
-function settle(){phase='settled';let lines=[`${race}Race 우승: ${winner+1}번 ${N[winner]} (${odds(winner).toFixed(2)}배)`,`최종 순위: ${finishOrder.map((d,i)=>`${i+1}위 ${N[d]}`).join(' / ')}`];let before=players[0].g,betMe=bets.me;for(let p of players){let b=bets[p.id];if(b&&b.dog===winner){let win=Math.round(b.amount*100/P[winner]);p.g+=win;if(p.id==='me')lines.push(`내 베팅 당첨! ${fmt(win)}G 지급 (원금 포함)`)}else if(p.id==='me'&&b)lines.push(`내 베팅 미당첨. ${fmt(b.amount)}G 손실`);if(!b&&p.id==='me')lines.push('이번 Race 미베팅')}let delta=players[0].g-before-(betMe?betMe.amount:0);history.push({race,winner,dog:betMe?betMe.dog:null,stake:betMe?betMe.amount:0,delta,balance:players[0].g,from:preRaceRanks.me||1,to:myRank()});drawHistory();for(let i=0;i<6;i++)$('lane'+i).classList.toggle('finish-winner',i===winner);overlay(`🏆 ${winner+1}번 ${N[winner]} 우승!`);text('raceClock',`25.0초 · ${finishOrder.map((d,i)=>`${i+1}위 ${N[d]}`).join(' / ')}`);if(race===10){phase='finished';lines.push('','10Race 종료 · 최종 상금 P 정산');let alloc=allocate(pool,players);rankList().forEach(p=>lines.push(`${p.name}: ${fmt(p.g)}G → ${fmt(alloc[p.id])}P`));lines.push(`총 지급 ${fmt(Object.values(alloc).reduce((a,b)=>a+b,0))}P`)}$('resultPanel').classList.remove('hide');text('result',lines.join('\n'));msg(lines[0]+(phase==='finished'?' · 이벤트 종료':' · 다음 Race를 진행할 수 있습니다.'));render()}
-$('openBtn').onclick=startBet;$('betBtn').onclick=bet;$('startBtn').onclick=beginRace;$('nextBtn').onclick=()=>{if(phase!=='settled'||race>=10)return;race++;phase='idle';selected=null;bets={};$('resultPanel').classList.add('hide');overlay('');msg('다음 Race 베팅 접수를 열어주세요.');render()};$('resetBtn').onclick=()=>{if(!confirm('전체 10Race 기록과 모든 참가자의 G를 초기화할까요?'))return;clearInterval(interval);cancelAnimationFrame(anim);interval=anim=null;players.forEach(p=>p.g=10000);race=1;phase='idle';locked=false;selected=null;bets={};history=[];positions=Array(6).fill(0);drawTrack();drawHistory();text('raceClock','경주 준비');$('resultPanel').classList.add('hide');msg('초기화 완료.');render()};$('prizeBtn').onclick=()=>{let v=Number($('prizeInput').value);if(!Number.isSafeInteger(v)||v<0){alert('0 이상의 정수 P만 입력할 수 있습니다.');return}pool=v;render()};$('amount').oninput=render;$('demoBtn').onclick=()=>{if(locked){alert('경기 시작 이후 참가자를 추가할 수 없습니다.');return}players=[players[0],...Array.from({length:37},(_,i)=>({id:'demo'+i,name:`시연 길드원 ${String(i+1).padStart(2,'0')}`,g:10000,online:i%5!==0}))];$('demoBtn').disabled=true;render()};$('chatForm').onsubmit=e=>{e.preventDefault();let inp=$('chatInput'),v=inp.value.trim();if(!v)return;let d=document.createElement('div'),b=document.createElement('b');d.className='msg';b.textContent='나: ';d.append(b,document.createTextNode(v));$('chat').append(d);$('chat').scrollTop=$('chat').scrollHeight;inp.value=''};drawTrack();drawHistory();render();
-</script></body></html>
+function settle(){phase='settled';let lines=[`${race}Race 우승: ${winner+1}번 ${N[winner]} (${odds(winner).toFixed(2)}배)`,`최종 순위: ${finishOrder.map((d,i)=>`${i+1}위 ${N[d]}`).join(' / ')}`];let before=players[0].g,betMe=bets.me;for(let p of players){let b=bets[p.id];if(false&&b&&b.dog===winner){let win=Math.round(b.amount*100/P[winner]);p.g+=win;if(p.id==='me')lines.push(`내 베팅 당첨! ${fmt(win)}G 지급 (원금 포함)`)}else if(p.id==='me'&&b)lines.push(`내 베팅 미당첨. ${fmt(b.amount)}G 손실`);if(!b&&p.id==='me')lines.push('이번 Race 미베팅')}let delta=players[0].g-before-(betMe?betMe.amount:0);history.push({race,winner,dog:betMe?betMe.dog:null,stake:betMe?betMe.amount:0,delta,balance:players[0].g,from:preRaceRanks.me||1,to:myRank()});drawHistory();for(let i=0;i<6;i++)$('lane'+i).classList.toggle('finish-winner',i===winner);overlay(`🏆 ${winner+1}번 ${N[winner]} 우승!`);text('raceClock',`35.0초 · ${finishOrder.map((d,i)=>`${i+1}위 ${N[d]}`).join(' / ')}`);if(race===10){phase='finished';lines.push('','10Race 종료 · 최종 상금 P 정산');let alloc=allocate(pool,players);rankList().forEach(p=>lines.push(`${p.name}: ${fmt(p.g)}G → ${fmt(alloc[p.id])}P`));lines.push(`총 지급 ${fmt(Object.values(alloc).reduce((a,b)=>a+b,0))}P`)}$('resultPanel').classList.remove('hide');text('result',lines.join('\n'));msg(lines[0]+(phase==='finished'?' · 이벤트 종료':' · 다음 Race를 진행할 수 있습니다.'));render()}
+window.carpeStartSharedPreview=(payload)=>{if(!payload||!Array.isArray(payload.order)||payload.order.length!==6)return;clearInterval(interval);interval=null;cancelAnimationFrame(anim);race=payload.race;phase='waiting';beginRace(payload)};window.carpePreviewRaceNumber=()=>race;window.carpeResetLocalPreview=()=>{clearInterval(interval);cancelAnimationFrame(anim);interval=anim=null;players.forEach(p=>p.g=10000);race=1;phase='idle';locked=false;selected=null;bets={};history=[];positions=Array(6).fill(0);drawTrack();drawHistory();text('raceClock','경주 준비');$('resultPanel').classList.add('hide');render()}; $('openBtn').onclick=startBet;$('betBtn').onclick=()=>alert('공용 베팅 패널에서 베팅을 확정하세요.');$('startBtn').onclick=()=>{msg('공용 경주 시작을 확인 중입니다.');};$('nextBtn').onclick=()=>{if(phase!=='settled'||race>=10)return;race++;phase='idle';selected=null;bets={};$('resultPanel').classList.add('hide');overlay('');msg('다음 Race 베팅 접수를 열어주세요.');render()};$('resetBtn').onclick=()=>{if(!confirm('전체 10Race 기록과 모든 참가자의 G를 초기화할까요?'))return;clearInterval(interval);cancelAnimationFrame(anim);interval=anim=null;players.forEach(p=>p.g=10000);race=1;phase='idle';locked=false;selected=null;bets={};history=[];positions=Array(6).fill(0);drawTrack();drawHistory();text('raceClock','경주 준비');$('resultPanel').classList.add('hide');msg('초기화 완료.');render()};$('prizeBtn').onclick=()=>{let v=Number($('prizeInput').value);if(!Number.isSafeInteger(v)||v<0){alert('0 이상의 정수 P만 입력할 수 있습니다.');return}pool=v;render()};$('amount').oninput=render;$('demoBtn').onclick=()=>{if(locked){alert('경기 시작 이후 참가자를 추가할 수 없습니다.');return}players=[players[0],...Array.from({length:37},(_,i)=>({id:'demo'+i,name:`시연 길드원 ${String(i+1).padStart(2,'0')}`,g:10000,online:i%5!==0}))];$('demoBtn').disabled=true;render()};$('chatForm').onsubmit=e=>{e.preventDefault();let inp=$('chatInput'),v=inp.value.trim();if(!v)return;let d=document.createElement('div'),b=document.createElement('b');d.className='msg';b.textContent='나: ';d.append(b,document.createTextNode(v));$('chat').append(d);$('chat').scrollTop=$('chat').scrollHeight;inp.value=''};drawTrack();drawHistory();render();
+</script><script>
+/* Height synchronization only; no betting or race state changes. */
+(function(){
+  let lastHeight=0;
+  function sendHeight(){
+    const height=Math.max(document.documentElement.scrollHeight,document.body.scrollHeight);
+    if(Math.abs(height-lastHeight)>2){
+      lastHeight=height;
+      window.parent.postMessage({type:'carpe-dog-race-height-v061',height},location.origin);
+    }
+  }
+  if(window.ResizeObserver)new ResizeObserver(sendHeight).observe(document.body);
+  if(window.MutationObserver)new MutationObserver(sendHeight).observe(document.body,{childList:true,subtree:true,attributes:true,characterData:true});
+  window.addEventListener('load',sendHeight);
+  window.addEventListener('resize',sendHeight);
+  sendHeight();
+})();
+</script><script>
+// V0.7.2.2: same-origin parent login role controls the LOCAL admin rehearsal UI.
+(function(){
+ let allowed=false;
+ const ids=['openBtn','startBtn','nextBtn','resetBtn','prizeBtn','demoBtn','betBtn'];
+ function setRole(isAdmin){
+  allowed=isAdmin===true;
+  document.body.classList.toggle('race-parent-admin',allowed);
+  for(const id of ['raceAdminPanel','racePrizePanel','demoBtn']){
+   const el=document.getElementById(id);if(el)el.hidden=!allowed;
+  }
+  for(const id of ['betBtn','amount']){
+   const el=document.getElementById(id);if(el&&!allowed)el.disabled=true;
+  }
+ }
+ document.addEventListener('click',e=>{
+  if(allowed)return;
+  if(e.target.closest(ids.map(id=>'#'+id).join(','))){e.preventDefault();e.stopImmediatePropagation();}
+ },true);
+ window.addEventListener('message',e=>{
+  if(e.source!==window.parent||e.origin!==location.origin||e.data?.type!=='carpe-race-parent-role-v0722')return;
+  setRole(e.data.admin===true);
+ });
+ setRole(false);
+ window.parent.postMessage({type:'carpe-race-parent-role-request-v0722'},location.origin);
+})();
+</script><script type="module" src="../dograce-online.js?v=076"></script><script type="module" src="../dograce-v076.js?v=076"></script></body></html>
