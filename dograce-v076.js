@@ -24,12 +24,11 @@ const cardButtons=NAMES.map((n,i)=>{const b=document.createElement('button');b.t
 const quickButtons=[100,500,1000,5000].map(v=>{const b=document.createElement('button');b.type='button';b.textContent=fmt(v)+'G';b.onclick=()=>{$('v76amount').value=String(v);draw()};$('v763quick').append(b);return [b,v]});
 const finalPanel=document.createElement('div');finalPanel.className='panel';finalPanel.id='v763final';finalPanel.hidden=true;middle.append(finalPanel);
 const statsPanel=document.createElement('div');statsPanel.className='panel';statsPanel.id='v764stats';middle.append(statsPanel);
-const statsTitle=document.createElement('h2');statsTitle.textContent='경주 누적 기록';statsPanel.append(statsTitle);
-const statsBody=document.createElement('div');statsPanel.append(statsBody);
+statsPanel.hidden=true;
 const saveResult=document.createElement('button');saveResult.type='button';saveResult.textContent='최종 결과 CSV 저장';saveResult.hidden=true;statsPanel.append(saveResult);
 saveResult.onclick=()=>{if(state()!=='finished'||!connected||!offsetReady)return;const url=URL.createObjectURL(new Blob([eventCsv(data)],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='CARPE_DIEM_'+String(data.event.at)+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-let statsSig='',seenEvent='';
-function updateStats(s){const summary=summarizeEvent(data),key=JSON.stringify(summary.wins)+':'+summary.results.length;if(key!==statsSig){statsSig=key;statsBody.replaceChildren();const note=document.createElement('p');note.className='muted';note.textContent=`정산 완료 ${summary.results.length} / 10경기`;statsBody.append(note);summary.wins.forEach((n,i)=>{const row=document.createElement('div');row.className='v764statrow';const label=document.createElement('span');label.textContent=NAMES[i];const val=document.createElement('b');val.textContent=n+'승';row.append(label,val);statsBody.append(row)})}saveResult.hidden=s!=='finished';saveResult.disabled=!connected||!offsetReady}
+let seenEvent='';
+function updateStats(s){statsPanel.hidden=s!=='finished';saveResult.hidden=s!=='finished';saveResult.disabled=!connected||!offsetReady}
 const sound=document.createElement('button');sound.type='button';sound.id='v763sound';sound.textContent='효과음 OFF';sound.setAttribute('aria-pressed','false');$('v763quick').append(sound);
 let audio=null,soundOn=false,soundBusy=false;const takeCue=makeCueGate();
 const volume=document.createElement('input');volume.type='range';volume.min='0';volume.max='100';volume.value='35';volume.setAttribute('aria-label','경주 효과음 볼륨');volume.title='효과음 볼륨';volume.style.width='76px';$('v763quick').append(volume);
