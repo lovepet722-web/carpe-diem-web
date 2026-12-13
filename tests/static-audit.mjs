@@ -111,10 +111,10 @@ check('current release cache keys and version labels agree', () => {
   const shell = readFileSync(join(root, 'index.html'), 'utf8');
   const race = readFileSync(join(root, 'race.js'), 'utf8');
   const page = readFileSync(join(root, 'dograce/index.html'), 'utf8');
-  assert.match(shell, /DOG RACE V0\.8\.0/);
-  assert.match(race, /dograce\/index\.html\?v=0800/);
-  assert.match(page, /V0\.8\.0/);
-  assert.match(page, /dograce-v076\.js\?v=0800/);
+  assert.match(shell, /DOG RACE V0\.8\.1/);
+  assert.match(race, /dograce\/index\.html\?v=0810/);
+  assert.match(page, /V0\.8\.1/);
+  assert.match(page, /dograce-v076\.js\?v=0810/);
 });
 
 check('verified parent admin role and UID propagate to all race modules', () => {

@@ -28,7 +28,20 @@ function markDirty(){dirty=true;updateDraft()}
 $('awardEditor').addEventListener('input',markDirty);$('awardAddCash').onclick=()=>{row('cash');markDirty()};$('awardAddGift').onclick=()=>{row('gift');markDirty()};
 $('awardSave').onclick=async()=>{if(!admin||!online||!key||data.roundClock||saving)return;const id=key,gen=generation;saving=true;updateDraft();try{const c=readDraft();await set(R(id+'/config'),{base:c.base,cash:c.cash,gifts:c.gifts,...(data.event?.policy===FESTIVAL?{total:c.total}:{})});if(key===id&&gen===generation){record={...record,config:c};dirty=false;lastSig='';status('분배 설정 저장 완료')}}catch(e){if(gen===generation&&id===key)status(e.message)}finally{saving=false;render()}};
 function showNotice(c){const started=!!data.roundClock;const sig=JSON.stringify([user?.uid,key,started,c]);if(sig===lastNotice)return;lastNotice=sig;noticeBody.replaceChildren();notice.hidden=!user;const eventToken=user?.uid+':'+key;if(eventToken!==noticeEvent){noticeEvent=eventToken;notice.open=true;roundNotice.open=false;seenStart=''}if(!user)return;noticeTitle.textContent=started?'📢 경기 규칙 · 시작 안내':'📢 경기 규칙';if(started&&key&&seenStart!==eventToken){seenStart=eventToken;try{const storageKey='carpe-notice-start:'+eventToken;if(!sessionStorage.getItem(storageKey)){notice.open=true;sessionStorage.setItem(storageKey,'1')}}catch{notice.open=true}}
-line(noticeBody,`총 10경기 · 최초 ${fmt(startingGold(data.event||{policy:FESTIVAL}))}G · 베팅 30초 / 경주 25초 · 경기당 1회`);line(noticeBody,'참가 신청은 첫 경기 시작 전까지 가능합니다.');if(c){line(noticeBody,`기본 ${fmt(c.base)}P · 찬조 ${fmt(c.total-c.base)}P · 총 ${fmt(c.total)}P`,'strong');for(const x of c.cash)line(noticeBody,`${x.name} 찬조 ${fmt(x.amount)}P`);for(const x of c.gifts)line(noticeBody,`${x.name} 찬조 ${x.item} ${fmt(x.qty)}개 × ${x.count}회`)}else line(noticeBody,'분배 설정은 관리자 등록 후 표시됩니다.');line(noticeBody,'강아지를 선택하고 표시된 배당률과 예상 당첨금을 확인한 뒤 베팅을 확정하세요.');line(noticeBody,(!data.event||data.event.policy===FESTIVAL?'전원 기본 2,000P 지급 후 잔여 포인트를 최종 G 비율로 분배합니다. 전원 0G이면 균등 분배합니다.':'최종 G 비율로 포인트 분배.')+' 찬조품은 전원 대상 무작위 추첨(한 순환 내 중복 제외).');line(noticeBody,'무료 참가 · 경기 점수 G는 별도 지급 수단이 아닙니다.');}
+const metrics=line(noticeBody,'','div');metrics.className='ruleMetrics';
+ for(const [label,value] of [['경기 수','10경기'],['베팅','30초'],['경주','25초']]){
+   const stat=line(metrics,'','div');line(stat,label,'small');line(stat,value,'strong');
+ }
+ line(noticeBody,'첫 경기 전 참가 신청 → 강아지 선택 → 금액 확정');
+ const more=line(noticeBody,'','details');line(more,'보상·배당 규칙','summary');
+ line(more,`참가 시 ${fmt(startingGold(data.event||{policy:FESTIVAL}))}G · 경기당 베팅 1회. 카드에서 배당률을 확인하세요.`);
+ line(more,(!data.event||data.event.policy===FESTIVAL?'전원 기본 2,000P + 잔여 포인트의 최종 골드 비율 배분. 전원 0G이면 균등 분배.':'최종 골드 비율로 포인트 분배.')+' 찬조품은 전원 추첨하며 한 순환 내 중복을 제외합니다.');
+ if(c){
+   line(more,`기본 ${fmt(c.base)}P · 찬조 ${fmt(c.total-c.base)}P`);
+   c.cash.forEach(x=>line(more,`${x.name} · ${fmt(x.amount)}P`));
+   c.gifts.forEach(x=>line(more,`${x.name} · ${x.item} ${fmt(x.qty)}개 × ${x.count}회`));
+ }
+ line(more,'무료 참가 · 경기 점수 G는 별도 지급 수단이 아닙니다.');}
 let boardSignature='',lastCeremony='';
 function render(){let c=null;try{if(record.config)c=normalizeConfig(record.config)}catch(e){status(e.message)}const locked=!!data.roundClock; archivePanel.hidden=!admin;$('awardEditor').hidden=!admin||!data.event||locked;const summary=$('awardSummary'),sig=JSON.stringify([key,c,locked]);if(sig!==lastSig){lastSig=sig;summary.replaceChildren();line(summary,c?`총 ${fmt(c.total)}P`:'분배 설정 대기','strong');if(c){const detail=document.createElement('details');detail.className='compact-details';line(detail,`찬조품 ${c.gifts.reduce((n,g)=>n+g.count,0)}건 · 상세 보기`,'summary');summary.append(detail);line(detail,`기본 ${fmt(c.base)}P · 찬조 ${fmt(c.total-c.base)}P`);c.cash.forEach(x=>line(detail,`${x.name} · ${fmt(x.amount)}P`));c.gifts.forEach(x=>line(detail,`${x.name} · ${x.item} ${fmt(x.qty)}개 × ${x.count}회`));if(locked)line(detail,'경기 시작 · 분배 설정 잠금')}if(!dirty)fill(c)}updateDraft();showNotice(c);showRoundNotice();const final=record.result;
  panel.hidden=!admin&&!final;

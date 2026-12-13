@@ -1,0 +1,36 @@
+/* Shared festival palette and surfaces, loaded by both the lobby and the race. */
+:root {
+  color-scheme:dark;
+  --night:#090c1d; --panel:#12182d; --raised:#1b2441; --line:#374363;
+  --gold:#ffd77b; --amber:#ffab50; --iris:#a994ff; --aqua:#71ead9;
+  --paper:#f2f4ff; --soft:#bdc7df; --shadow:0 10px 28px #03061165;
+  --font:Inter,"Malgun Gothic",system-ui,sans-serif;
+  --display:Georgia,"Malgun Gothic",serif;
+  --action:linear-gradient(115deg,#ffebac,#ffbe62 70%,#ff9850);
+  --surface:linear-gradient(135deg,#202742,#101629 78%);
+  --radius:13px;
+}
+body.festival-shell,body.race-view {font-family:var(--font);color:var(--paper);background:radial-gradient(ellipse at 4% 0%,#30234d,transparent 49%),var(--night)}
+.panel,.festival-shell .center {background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+button:focus-visible,summary:focus-visible,input:focus-visible {outline:2px solid var(--aqua);outline-offset:2px}
+body.festival-shell button.gold,.race-view #joinEvent:not(:disabled),.race-view #v76bet:not(:disabled),.race-view #chatForm button {background:var(--action);color:#291a0f;border:1px solid #ffe3a0;font-weight:800}
+body.festival-shell:has(#login:not([hidden])) {background:linear-gradient(100deg,#0b1022f2,#23132a88),url('guild_bg.jpg') center 30%/cover fixed}
+body.festival-shell #login.login {width:min(94vw,460px);border:1px solid #7c6997;background:linear-gradient(145deg,#27203af5,#10192bf5 70%);box-shadow:0 24px 90px #000b;border-radius:20px}
+#login.login .login-art {margin:-34px -32px 24px;padding:30px;border-radius:20px 20px 0 0;border-bottom:1px solid #ab8c5c;background:linear-gradient(90deg,#141528e6,#361c4980),url('guild_bg.jpg') center 30%/cover;color:var(--gold)}
+body.festival-shell #login input,.festival-shell .chat-form input {background:#0d1427;border-color:#475374;color:var(--paper)}
+.festival-shell>.top,.race-view>header {border-bottom:1px solid #726084;background:linear-gradient(105deg,#241c39,#15192e 55%,#10172a)}
+.festival-shell .brand,.race-view header .brand {font-family:var(--display);font-weight:800;color:var(--gold);letter-spacing:.09em}
+.festival-shell .dashboard .panel,.festival-shell .dashboard .center {background:var(--surface);border-color:var(--line);border-radius:var(--radius)}
+.festival-shell .dashboard .center {background:radial-gradient(ellipse at 50% 41%,#49345399,transparent 55%),linear-gradient(155deg,#242543ed,#101527f5),url('guild_bg.jpg') center/cover}
+.festival-shell .center h1,.festival-shell .winner {font-family:var(--display);color:#ffe2a1}
+.festival-shell .wheelFrame {overflow:visible;filter:drop-shadow(0 12px 18px #010412) drop-shadow(0 0 18px #ae71ff55)}
+.festival-shell .pointer {color:var(--gold);text-shadow:0 0 8px #ffbc58,0 5px 12px #220c01}
+.festival-shell .winner:not([hidden]),.race-view .race-overlay.v770result span {color:#ffebbf;border:1px solid #e0b879;border-radius:10px;background:linear-gradient(105deg,#463054,#272641 55%,#573629);box-shadow:0 4px 22px #200f32aa}
+.festival-shell .nav-tab.active,.festival-shell .menu-item.selected {background:linear-gradient(100deg,#4b3762,#333450);color:#fff0cc;border-color:#9f83bd}
+.festival-shell .right h3,.festival-shell .side strong {color:var(--gold)}
+.festival-shell .chat-messages {background:#101529}
+body.festival-shell.race-shell #raceDashboard #dogRaceFrame {height:100dvh!important;display:block}
+@media(max-width:480px){#login.login .login-art{margin:-26px -20px 20px}}
+
+.festival-shell .center>.winner:not([hidden]) {position:relative;z-index:2;width:fit-content;max-width:95%;margin:8px auto 20px;padding:10px 24px;border-inline:4px solid var(--gold);font-size:clamp(19px,1.8vw,34px);overflow-wrap:anywhere}
+@media(min-width:900px){.festival-shell .dashboard .wheelFrame {width:min(100%,57vh,605px);margin:18px auto 6px}}
