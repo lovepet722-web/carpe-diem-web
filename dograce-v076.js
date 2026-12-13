@@ -3,7 +3,7 @@ import {getApps,getApp,initializeApp} from 'https://www.gstatic.com/firebasejs/1
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {getDatabase,ref,get,onValue,runTransaction} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 import {firebaseConfig} from './config.js';
-import {NAMES,PROB,stateOf,credit,makeRace,summarizeEvent,eventCsv,finalScoreView} from './dograce-v076-core.js?v=07781';
+import {NAMES,PROB,stateOf,isValidRacePreview,credit,makeRace,summarizeEvent,eventCsv,finalScoreView} from './dograce-v076-core.js?v=0780';
 import {cueFor,makeCueGate,cueNotes} from './dograce-audio-v0771.js?v=07781';
 import {canOpenRound} from './dograce-admin-core.js?v=0773';
 const app=getApps().length?getApp():initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),base='dogRaceV071';
@@ -78,5 +78,14 @@ $('v76bet').onclick=()=>guarded(async()=>{const c=data.roundClock,uid=user.uid,d
 $('v76amount').oninput=draw;$('v76dog').onchange=draw;$('v76retry').onclick=()=>{lastTry=0;settle()};
 async function settle(){if(!admin||!connected||!offsetReady||settling||state()!=='settling'||Date.now()-lastTry<3000)return;lastTry=Date.now();settling=true;draw();try{const fresh=(await get(R())).val()||{};if(stateOf(fresh,now())!=='settling')return;const r=fresh.racePreview,c=fresh.roundClock,round=c.openedAt,key=String(round),entries=Object.entries(fresh.participants||{}).filter(([,p])=>p.betRound===round);for(const [uid] of entries){const tx=await runTransaction(R('participants/'+uid),p=>{if(!p||p.betRound!==round||p.paidRound===round)return;const add=credit(p.betAmount,p.betDog,r.winner);if(!Number.isSafeInteger(p.g+add))throw Error('G 범위 초과');return {...p,g:p.g+add,paidRound:round}},{applyLocally:false});if(!tx.committed&&tx.snapshot.val()?.paidRound!==round)throw Error('참가자 정산 실패: '+uid);}
  const check=(await get(R())).val()||{};if(check.roundClock?.openedAt!==round||check.racePreview?.id!==r.id||!check.event)throw Error('이벤트가 변경되었습니다.');if(Object.values(check.participants||{}).some(p=>p.betRound===round&&p.paidRound!==round))throw Error('미정산 참가자가 있습니다.');const count=Object.values(check.participants||{}).filter(p=>p.betRound===round).length;const tx=await runTransaction(R('roundResults/'+key),old=>old?undefined:{roundId:round,race:r.race,winner:r.winner,count,at:Math.floor(now())},{applyLocally:false});if(!tx.committed&&tx.snapshot.val()?.roundId!==round)throw Error('정산 기록 저장 실패');err='';}catch(e){statusError(e)}finally{settling=false;draw()}}
-function receive(v){data=v||{};const ek=eventKey();if(ek!==seenEvent){seenEvent=ek;seen='';seenClock=null;auto=false;autoKey='';window.carpeResetLocalPreview?.()}const r=data.racePreview,c=data.roundClock;if((c?.openedAt??null)!==seenClock){seenClock=c?.openedAt??null;if(!r||r.roundId!==seenClock){window.carpeResetLocalPreview?.();seen='';}}if(!r){if(seen)window.carpeResetLocalPreview?.();seen='';}else if(r.id!==seen&&Array.isArray(r.order)&&r.order.length===6&&r.roundId===data.roundClock?.openedAt&&offsetReady){seen=r.id;window.carpeStartSharedPreview?.(r);}draw();settle()}
+function receive(v){
+ data=v||{};const ek=eventKey();
+ if(ek!==seenEvent){seenEvent=ek;seen='';seenClock=null;auto=false;autoKey='';window.carpeResetLocalPreview?.()}
+ const r=data.racePreview,c=data.roundClock;
+ if((c?.openedAt??null)!==seenClock){seenClock=c?.openedAt??null;if(!r||r.roundId!==seenClock){window.carpeResetLocalPreview?.();seen='';}}
+ const valid=!!data.event&&!!c&&!!r&&isValidRacePreview(r)&&r.roundId===c.openedAt&&r.startedAt>=c.closesAt;
+ if(!valid){if(seen)window.carpeResetLocalPreview?.();seen='';}
+ else if(r.id!==seen&&offsetReady){seen=r.id;window.carpeStartSharedPreview?.(r);}
+ draw();settle();
+}
 onAuthStateChanged(auth,async u=>{const generation=++authGen;off.forEach(f=>f());off=[];user=u;admin=false;auto=false;autoKey='';data={};connected=false;offsetReady=false;seen='';seenClock=null;seenEvent='';err='';window.carpeResetLocalPreview?.();draw();if(!u)return;off.push(onValue(ref(db,'.info/connected'),s=>{connected=s.val()===true;if(!connected){auto=false;autoKey=''}draw()}),onValue(ref(db,'.info/serverTimeOffset'),s=>{offset=Number(s.val())||0;offsetReady=true;receive(data)}),onValue(R(),s=>receive(s.val()),statusError));try{const a=await get(ref(db,'admins/'+u.uid));if(generation===authGen){admin=a.val()===true;draw();settle()}}catch(e){if(generation===authGen){admin=false;if(!/permission.denied/i.test(String(e?.code||e?.message)))statusError(e);draw()}}});setInterval(()=>{draw();settle();updateAuto(state())},500);

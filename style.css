@@ -13,7 +13,6 @@ body:before{background:radial-gradient(ellipse at 49% 45%,#6c249333,transparent 
 .center-cta{max-width:440px;border-radius:6px;box-shadow:0 0 22px #e5a13366,inset 0 0 12px #e0a64e66}
 
 /* V5: real layered decorative image assets */
-body{background:#09070d url('atmosphere.jpg') center center / cover fixed no-repeat}
 body:before{background:radial-gradient(ellipse at 50% 48%,#60227b44,transparent 52%),linear-gradient(90deg,#05040988,transparent 30%,transparent 70%,#05040988);opacity:1}
 .top{height:62px;background:#100d14eF;backdrop-filter:blur(12px)}
 main{max-width:1740px}

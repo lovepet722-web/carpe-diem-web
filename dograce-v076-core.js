@@ -3,7 +3,32 @@ export const PROB=[35,25,18,12,7,3];
 export function credit(amount,dog,winner){if(!Number.isSafeInteger(amount)||amount<1||!Number.isInteger(dog)||dog<0||dog>5||!Number.isInteger(winner)||winner<0||winner>5)throw Error('Invalid bet');return dog===winner?Math.round(amount*100/PROB[winner]):0}
 export const RACE_DURATION_MS=25000;
 export function raceDurationMs(r){return r?.durationMs===25000?25000:r?.durationMs===30000?30000:35000}
-export function stateOf(d,t){if(!d.event)return 'none';const c=d.roundClock,r=d.racePreview;if(!c)return r?'invalid':'ready';if(!Number.isFinite(c.openedAt)||c.closesAt!==c.openedAt+30000)return 'invalid';if(r&&(!Number.isFinite(r.roundId)||r.roundId>c.openedAt))return 'invalid';if(!r||r.roundId<c.openedAt)return t<c.closesAt?'betting':'waiting';if(t<r.startedAt+raceDurationMs(r))return 'racing';const result=d.roundResults?.[String(c.openedAt)];if(!result||result.roundId!==c.openedAt||result.race!==r.race||result.winner!==r.winner||Object.values(d.participants||{}).some(p=>p.betRound===c.openedAt&&p.paidRound!==c.openedAt))return 'settling';return r.race>=10?'finished':'next'}
+
+// Defensive validation for data received from Firebase. Legacy 30s/35s records remain readable.
+export function isValidRacePreview(r){
+ if(!r||typeof r.id!=='string'||!r.id||r.id.length>100||typeof r.createdBy!=='string'||!r.createdBy)return false;
+ if(!Number.isSafeInteger(r.startedAt)||r.startedAt<0||!Number.isSafeInteger(r.roundId)||r.roundId<0)return false;
+ if(!Number.isInteger(r.race)||r.race<1||r.race>10||!Number.isInteger(r.winner)||r.winner<0||r.winner>5)return false;
+ if(!Number.isSafeInteger(r.seed)||r.seed<0)return false;
+ if(!Array.isArray(r.order)||r.order.length!==6||r.order.some(x=>!Number.isInteger(x)||x<0||x>5))return false;
+ if(new Set(r.order).size!==6||r.order[0]!==r.winner)return false;
+ if(r.durationMs!==undefined&&![25000,30000,35000].includes(r.durationMs))return false;
+ return true;
+}
+
+export function stateOf(d,t){
+ if(!d.event)return 'none';
+ const c=d.roundClock,r=d.racePreview;
+ if(!c)return r?'invalid':'ready';
+ if(!Number.isSafeInteger(c.openedAt)||c.openedAt<0||!Number.isSafeInteger(c.closesAt)||c.closesAt!==c.openedAt+30000)return 'invalid';
+ if(r&&(!isValidRacePreview(r)||r.roundId>c.openedAt))return 'invalid';
+ if(!r||r.roundId<c.openedAt)return r?.race>=10?'invalid':t<c.closesAt?'betting':'waiting';
+ if(r.startedAt<c.closesAt)return 'invalid';
+ if(t<r.startedAt+raceDurationMs(r))return 'racing';
+ const result=d.roundResults?.[String(c.openedAt)];
+ if(!result||result.roundId!==c.openedAt||result.race!==r.race||result.winner!==r.winner||Object.values(d.participants||{}).some(p=>p.betRound===c.openedAt&&p.paidRound!==c.openedAt))return 'settling';
+ return r.race>=10?'finished':'next';
+}
 export function makeRace(uid,t,roundId,race,rng){if(!Number.isInteger(race)||race<1||race>10)throw Error('Race limit');let pick=rng()*100,w=5;for(let i=0;i<6;i++){pick-=PROB[i];if(pick<0){w=i;break}}const rest=[0,1,2,3,4,5].filter(i=>i!==w);for(let i=rest.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]]}return {id:uid+'-'+t,createdBy:uid,startedAt:t,durationMs:RACE_DURATION_MS,roundId,race,winner:w,order:[w,...rest],seed:Math.floor(rng()*1000000)}}
 
 // Derived solely from committed result records; no extra database writes.

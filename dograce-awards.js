@@ -2,7 +2,7 @@ import {getApps,getApp,initializeApp} from 'https://www.gstatic.com/firebasejs/1
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {getDatabase,ref,get,onValue,runTransaction,set} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 import {firebaseConfig} from './config.js';
-import {stateOf,csvCell} from './dograce-v076-core.js?v=07781';
+import {stateOf,csvCell} from './dograce-v076-core.js?v=0780';
 import {archiveList,deliverySummary,giftEntries,archiveCsvRows} from './dograce-archive-core.js?v=0773';
 import {normalizeConfig,allocate,randomIndex,share} from './dograce-awards-core.js?v=0773';
 const app=getApps().length?getApp():initializeApp(firebaseConfig),db=getDatabase(app),auth=getAuth(app),$=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('ko-KR'),R=p=>ref(db,'dogRaceAwardsV1/'+p),raceRef=ref(db,'dogRaceV071');
