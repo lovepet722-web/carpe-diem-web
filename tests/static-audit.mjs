@@ -96,8 +96,11 @@ check('Firebase rules V0780 preserve existing app sections and match 30s/25s tim
     assert.equal(depth, 0, `Unbalanced rule expression: ${expression}`);
   }
   assert.match(raceRules.racePreview['.validate'], /startedAt.*roundClock.*closesAt/);
-  assert.match(raceRules.racePreview['.validate'], /order.*numChildren/);
+  assert.match(raceRules.racePreview['.validate'], /order.*hasChildren/);
+  assert.doesNotMatch(JSON.stringify(raceRules), /numChildren/);
+  assert.match(raceRules.racePreview.order['.validate'], /hasChildren\(\['0','1','2','3','4','5'\]\)/);
   assert.equal(raceRules.racePreview.order['$other']['.validate'], false);
+  assert.equal(raceRules.racePreview['$other']['.validate'], false);
   assert.equal(Object.keys(raceRules.racePreview.order).filter(k => /^\d$/.test(k)).length, 6);
   for (let i = 0; i < 6; i += 1) assert.match(raceRules.racePreview.order[String(i)]['.validate'], /val\(\).*<= 5/);
 });
@@ -106,10 +109,27 @@ check('current release cache keys and version labels agree', () => {
   const shell = readFileSync(join(root, 'index.html'), 'utf8');
   const race = readFileSync(join(root, 'race.js'), 'utf8');
   const page = readFileSync(join(root, 'dograce/index.html'), 'utf8');
-  assert.match(shell, /DOG RACE V0\.7\.8\.0/);
-  assert.match(race, /dograce\/index\.html\?v=0780/);
-  assert.match(page, /V0\.7\.8\.0/);
-  assert.match(page, /dograce-v076\.js\?v=0780/);
+  assert.match(shell, /DOG RACE V0\.7\.8\.1/);
+  assert.match(race, /dograce\/index\.html\?v=0781/);
+  assert.match(page, /V0\.7\.8\.1/);
+  assert.match(page, /dograce-v076\.js\?v=0781/);
+});
+
+check('verified parent admin role and UID propagate to all race modules', () => {
+  const app = readFileSync(join(root, 'app.js'), 'utf8');
+  const bridge = readFileSync(join(root, 'race.js'), 'utf8');
+  const page = readFileSync(join(root, 'dograce/index.html'), 'utf8');
+  assert.match(app, /window\.carpeRaceIdentity=\{name:me,admin,uid:user\.uid\}/);
+  assert.match(bridge, /admin:identity\.admin===true,uid:identity\.uid/);
+  assert.match(page, /window\.carpeParentIdentity=identity/);
+  for (const file of ['dograce-online.js', 'dograce-v076.js', 'dograce-awards.js']) {
+    const source = readFileSync(join(root, file), 'utf8');
+    assert.match(source, /carpe-race-parent-identity-v0781/);
+    assert.match(source, /parentIdentity\.uid===u\.uid/);
+  }
+  assert.match(readFileSync(join(root, 'dograce-online.js'), 'utf8'), /lobbyAdmin\.hidden=!admin/);
+  assert.match(readFileSync(join(root, 'dograce-v076.js'), 'utf8'), /adminActions\.hidden=!admin/);
+  assert.match(readFileSync(join(root, 'dograce-awards.js'), 'utf8'), /awardEditor'\)\.hidden=!admin/);
 });
 
 // Parse every active app module and every inline script without executing Firebase/network code.

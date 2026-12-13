@@ -5,10 +5,10 @@ import {firebaseConfig} from './config.js';
 import {stateOf} from './dograce-v076-core.js?v=0780';
 import {resetAllowed} from './dograce-admin-core.js?v=0773';
 const app=getApps().length?getApp():initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),base='dogRaceV071';
-let user=null,admin=false,nickname='',event=null,roundClock=null,sharedState={},participants={},presence={},unsubscribe=[],connected=false,authGeneration=0,presenceGeneration=0,serverOffset=0,serverReady=false;
+let user=null,admin=false,parentIdentity=window.carpeParentIdentity||null,nickname='',event=null,roundClock=null,sharedState={},participants={},presence={},unsubscribe=[],connected=false,authGeneration=0,presenceGeneration=0,serverOffset=0,serverReady=false;
 const $=id=>document.getElementById(id);
 const box=document.createElement('div');box.className='panel';box.id='onlineLobby';box.style.cssText='margin:8px;border:1px solid #b99555;padding:12px';
-box.innerHTML='<div class="row"><h2>🏁 V0.7.8.0 · 실시간 공용 대기실</h2><span id="onlineStatus" class="muted">로그인 확인 중…</span></div><div class="controls"><button id="createEvent" hidden>이벤트 방 생성</button><button id="resetOnlineEvent" hidden>공용 이벤트 초기화</button><button id="joinEvent" disabled>참가 신청 · 10,000G</button></div><div class="notice" id="onlineNotice">참가 신청 후 공용 가상 G 경주에 참여할 수 있습니다. G는 무료 경기 점수이며 실제 지급은 관리자 별도 처리입니다.</div><div id="onlineCountSummary" aria-label="참가 현황"><div><strong id="lobbyTotal">0</strong>참가자</div><div><strong id="lobbyOnline">0</strong>참가자 접속</div><div><strong id="lobbyOffline">0</strong>미접속</div></div><div class="rank-scroll" id="onlinePlayers" style="height:135px;margin-top:8px"></div>';
+box.innerHTML='<div class="row"><h2>🏁 V0.7.8.1 · 실시간 공용 대기실</h2><span id="onlineStatus" class="muted">로그인 확인 중…</span></div><div class="controls"><button id="createEvent" hidden>이벤트 방 생성</button><button id="resetOnlineEvent" hidden>공용 이벤트 초기화</button><button id="joinEvent" disabled>참가 신청 · 10,000G</button></div><div class="notice" id="onlineNotice">참가 신청 후 공용 가상 G 경주에 참여할 수 있습니다. G는 무료 경기 점수이며 실제 지급은 관리자 별도 처리입니다.</div><div id="onlineCountSummary" aria-label="참가 현황"><div><strong id="lobbyTotal">0</strong>참가자</div><div><strong id="lobbyOnline">0</strong>참가자 접속</div><div><strong id="lobbyOffline">0</strong>미접속</div></div><div class="rank-scroll" id="onlinePlayers" style="height:135px;margin-top:8px"></div>';
 document.getElementById('sharedMiddle').prepend(box);
 const membersDetail=document.createElement('details');membersDetail.className='compact-details';const membersTitle=document.createElement('summary');membersTitle.textContent='참가자 목록';$('onlinePlayers').before(membersDetail);membersDetail.append(membersTitle,$('onlinePlayers'));
 const lobbyAdmin=document.createElement('details');lobbyAdmin.className='compact-details';lobbyAdmin.hidden=true;const lobbyTitle=document.createElement('summary');lobbyTitle.textContent='이벤트 관리';const lobbyControls=box.querySelector('.controls');lobbyControls.before(lobbyAdmin);const adminRow=document.createElement('div');adminRow.className='controls';adminRow.append($('createEvent'),$('resetOnlineEvent'));lobbyAdmin.append(lobbyTitle,adminRow);
@@ -20,6 +20,12 @@ function applyRole(){
   for(const id of ['betBtn','amount']){const el=$(id);if(el&&!admin){el.disabled=true;el.title='공용 베팅은 다음 버전에서 제공됩니다';}}
   const note=$('message');if(note&&!admin)note.textContent='공용 경주 진행 상태는 상단 패널에서 확인하세요.';
 }
+function syncParentRole(identity=parentIdentity){
+  parentIdentity=identity||null;
+  admin=!!(user&&parentIdentity?.admin===true&&parentIdentity.uid&&parentIdentity.uid===user.uid);
+  applyRole();render();
+}
+window.addEventListener('carpe-race-parent-identity-v0781',e=>syncParentRole(e.detail));
 // Existing local race script may re-render buttons; block actions for non-admin users.
 for(const id of ['openBtn','startBtn','nextBtn','resetBtn','prizeBtn','demoBtn','betBtn']){
  const el=$(id);if(el)el.addEventListener('click',e=>{if(!admin){e.stopImmediatePropagation();e.preventDefault();}},true);
@@ -36,8 +42,9 @@ onAuthStateChanged(auth,async u=>{
  const current=()=>gen===authGeneration&&auth.currentUser?.uid===u?.uid;
  if(!u){status('홈페이지 로그인 필요');return}
  try{
-  let isAdmin=false;try{isAdmin=(await get(ref(db,'admins/'+u.uid))).val()===true}catch(e){}
-  if(!current())return;admin=isAdmin;$('createEvent').hidden=!admin;$('resetOnlineEvent').hidden=!admin;applyRole();
+  if(!current())return;
+  admin=!!(parentIdentity?.admin===true&&parentIdentity.uid&&parentIdentity.uid===u.uid);
+  $('createEvent').hidden=!admin;$('resetOnlineEvent').hidden=!admin;applyRole();
   const watch=(path,fn)=>onValue(ref(db,path),snap=>{if(current()){fn(snap.val());render()}},e=>{if(current())status('조회 오류: '+e.message)});
   unsubscribe.push(watch(base,v=>{sharedState=v||{};event=sharedState.event||null;roundClock=sharedState.roundClock||null;participants=sharedState.participants||{};presence=sharedState.presence||{}}),watch('.info/serverTimeOffset',v=>{serverOffset=Number(v)||0;serverReady=true}));
   const myPresence=ref(db,base+'/presence/'+u.uid);
