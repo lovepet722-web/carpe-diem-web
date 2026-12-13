@@ -88,7 +88,8 @@ class RaceStride {
     }
     this.time = elapsed;
     this.progress = progress;
-    if (reduced || elapsed <= 0 || remaining <= 0) {
+    // Keep the running gait visible. Reduced motion suppresses only extra effects.
+    if (elapsed <= 0 || remaining <= 0) {
       this.clearTrail();
       return 0;
     }
@@ -123,7 +124,9 @@ class RaceStride {
       this.phase += cadence * dt;
     }
     const frame = Math.floor(this.phase) % 22;
-    if (elapsed - this.lastPaint >= 1 / 45) {
+    if (reduced) {
+      this.clearTrail();
+    } else if (elapsed - this.lastPaint >= 1 / 45) {
       this.lastPaint = elapsed;
       const boost = Math.min(1, acceleration * .12 + passing + chase * .72 + (duel ? .3 : 0));
       this.paintTrail(elapsed, frame, sprint, boost, passing);
