@@ -16,37 +16,6 @@ function wheelGuard(){return admin&&wheelReady&&wheelConnected&&clockReady&&!whe
 function setWheelBusy(v){wheelBusy=v;render()}
 function scheduleReveal(){clearTimeout(revealTimer);if(drawPending(state))revealTimer=setTimeout(()=>render(),Math.max(10,Number(state.draw.at)+SPIN_MS+REVEAL_MS-wheelNow()+20))}
 
-const wheelMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const rotationKey='carpe-wheel-rotation-opt-in';
-const rotationButton=$('wheelRotation');
-let rotationOptIn=false;
-try{
- rotationOptIn=wheelMotion.matches&&localStorage.getItem(rotationKey)==='on';
-}catch{ /* Storage can be unavailable in private browsing. */ }
-
-function shouldSpin(){
- return !wheelMotion.matches||rotationOptIn;
-}
-
-function updateRotationControl(){
- rotationButton.hidden=!wheelMotion.matches;
- rotationButton.setAttribute('aria-pressed',String(rotationOptIn));
- rotationButton.querySelector('strong').textContent=rotationOptIn?'회전 끄기':'회전 켜기';
- $('spin').textContent=shouldSpin()?'🎡 추첨 시작':'회전 없이 추첨';
-}
-
-function setRotationOptIn(enabled){
- rotationOptIn=enabled;
- try{
-   if(enabled)localStorage.setItem(rotationKey,'on');
-   else localStorage.removeItem(rotationKey);
- }catch{ /* The choice still applies to this page. */ }
- updateRotationControl();
- if(wheelReady&&clockReady)syncDraw();
-}
-rotationButton.onclick=()=>setRotationOptIn(!rotationOptIn);
-wheelMotion.addEventListener('change',()=>setRotationOptIn(false));
-updateRotationControl();
 const SPIN_MS=11000;const REVEAL_MS=1100;const CODE='1001';const PRESENCE_TTL=90000;let presenceTimer=null;
 const enc=new TextEncoder();async function hashCode(s){const bytes=await crypto.subtle.digest('SHA-256',enc.encode('carpe-diem-entry-v1:'+s));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function join(isAdmin){try{$('loginStatus').textContent='접속 중...';let user;if(isAdmin){user=(await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value)).user;admin=(await get(ref(db,'admins/'+user.uid))).val()===true;if(!admin)throw Error('관리자 권한이 없습니다.')}else{const code=$('code').value.trim(),name=$('nickname').value.trim();if(!name||!code)throw Error('닉네임과 접속 코드를 입력해 주세요.');user=(await signInAnonymously(auth)).user;if(code!==CODE)throw Error('접속 코드가 올바르지 않습니다.');me=name;localStorage.setItem('carpe-wheel-name',name)}me=me||'바이나';$('login').hidden=true;$('room').hidden=false;$('profileName').textContent=me;$('profileRole').textContent=admin?'[관리자]':'[길드원]';$('controls').hidden=!admin;$('raceTab').hidden=false;window.carpeRaceAdmin=admin;window.carpeRaceIdentity={name:me,admin,uid:user.uid};window.dispatchEvent(new CustomEvent('carpe-race-permission',{detail:{admin}}));subscribe();subscribeChat();const myPresence=ref(db,base+'/webPresence/'+user.uid);await onDisconnect(myPresence).remove();await set(myPresence,{name:me,at:serverTimestamp()});
@@ -130,12 +99,11 @@ function syncDraw(){
  if(id!==displayedDrawId){
    stopSpin();
    displayedDrawId=id;
-   if(id&&Array.isArray(draw.names)&&draw.names.length&&shouldSpin()){
+   if(id&&Array.isArray(draw.names)&&draw.names.length){
      const remaining=SPIN_MS-Math.max(0,wheelNow()-Number(draw.at));
      if(remaining>0)startSpin(draw,remaining);
    }
  }
- if(!shouldSpin())stopSpin();
  render();
  scheduleReveal();
 }
