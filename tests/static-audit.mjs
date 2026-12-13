@@ -111,9 +111,9 @@ check('current release cache keys and version labels agree', () => {
   const shell = readFileSync(join(root, 'index.html'), 'utf8');
   const race = readFileSync(join(root, 'race.js'), 'utf8');
   const page = readFileSync(join(root, 'dograce/index.html'), 'utf8');
-  assert.match(shell, /DOG RACE V0\.8\.1/);
-  assert.match(race, /dograce\/index\.html\?v=0810/);
-  assert.match(page, /V0\.8\.1/);
+  assert.match(shell, /DOG RACE V0\.8\.2/);
+  assert.match(race, /dograce\/index\.html\?v=0820/);
+  assert.match(page, /V0\.8\.2/);
   assert.match(page, /dograce-v076\.js\?v=0810/);
 });
 
@@ -140,7 +140,7 @@ const sourceFiles = [
   'dograce-archive-core.js', 'dograce-audio-v0771.js', 'dograce-awards-core.js',
   'dograce-awards.js', 'dograce-online.js', 'dograce-race-sync.js', 'dograce-v075.js',
   'dograce-v076-core.js', 'dograce-v076.js', 'dograce/race-motion-v0762.js',
-  'dograce/race-presentation-v0770.js', 'dograce/race-ui-v0775.js',
+  'dograce/race-stride.js', 'dograce/race-presentation-v0770.js', 'dograce/race-ui-v0775.js',
 ];
 for (const file of sourceFiles) {
   check(`JavaScript syntax ${file}`, () => execFileSync(process.execPath, ['--check', join(root, file)], { stdio: 'pipe' }));

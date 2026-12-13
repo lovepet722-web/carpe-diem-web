@@ -167,3 +167,46 @@ body {background:radial-gradient(ellipse at top left,#282235,#11151c 60%);color:
  .race-view #awardNotice {padding:6px 8px;margin:0}
  #awardNotice .ruleMetrics>div {padding:2px 4px}
 }
+
+/* Race effects share the runner's transform and never participate in lane layout. */
+#raceTrackPanel #track .dog canvas.strideTrail {
+  position:absolute;
+  top:0;
+  left:-100%;
+  width:300%;
+  max-width:none;
+  height:100%;
+  object-fit:contain;
+  pointer-events:none;
+}
+#raceTrackPanel #track.race-active .dog {will-change:transform}
+#track.race-active .leaving-gate .lane-label span {display:none}
+#track.race-active .leaving-gate .lane-label {padding:1px 3px}
+#track.race-active .lane .v763laneRank {font-weight:700}
+#track .lane.finish-winner .dog::after {
+  content:"";
+  position:absolute;
+  inset:0 -8%;
+  background:radial-gradient(ellipse at 50% 100%,#ffda6744,transparent 70%);
+  pointer-events:none;
+}
+#track .race-overlay.v770result span {
+  background:linear-gradient(110deg,#251b39f5,#5a3b32f5);
+  box-shadow:0 0 18px #f6b54866;
+  color:#ffeaab;
+}
+@media(prefers-reduced-motion:no-preference){
+  #track:not(.race-active):not(:has(.finish-winner)) .dog::before {
+    animation:readyShadow 2s ease-in-out infinite alternate;
+  }
+  #track.race-active .lane:before {animation:gateLight .52s ease-out}
+  #track.race-active.v770sprint .finish {box-shadow:0 0 18px #ffbe62,0 0 38px #ffe5969e}
+  #track.finish-flash .finish {animation:lineFlash .58s ease-out}
+  #track.finish-flash .finish-winner .dog:after {animation:podiumLight .85s ease-out}
+  #track.finish-flash .v770result span {animation:winReveal .36s ease-out}
+}
+@keyframes readyShadow {from{opacity:.65}to{opacity:1}}
+@keyframes gateLight {from{box-shadow:0 0 18px 6px #74fff6}to{box-shadow:none}}
+@keyframes lineFlash {from{background:white;box-shadow:0 0 36px 12px #fff3bf}to{box-shadow:0 0 16px #ffe09c}}
+@keyframes podiumLight {from{background-color:#ffdf8966}to{background-color:transparent}}
+@keyframes winReveal {from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
