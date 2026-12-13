@@ -142,7 +142,7 @@ body {background:radial-gradient(ellipse at top left,#282235,#11151c 60%);color:
 .race-view #track>.lane {background-image:repeating-linear-gradient(0deg,#d4edff07 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 1px),#cee3f91a calc(12.5% - 1px) 12.5%),linear-gradient(0deg,#11192b99,transparent 35%,#d4eaff14),linear-gradient(90deg,#243447,#304852,#274057)}
 .race-view #track>.lane:nth-of-type(even){background-blend-mode:normal;background-image:repeating-linear-gradient(0deg,#e1e1ff09 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 1px),#d8eaff18 calc(12.5% - 1px) 12.5%),linear-gradient(0deg,#171c34aa,transparent 35%,#e2ddff10),linear-gradient(90deg,#32344a,#454758,#343851)}
 #sharedBet:has(#v76bet:not(:disabled)){box-shadow:inset 3px 0 var(--iris),var(--shadow)}
-#sharedBet #v763cards {margin:7px 0}
+
 #sharedBet .v763art {width:72px;height:36px;background-size:288px 216px}
 #sharedBet .v763dog {gap:2px;padding:4px 2px 7px}
 #sharedBet .v763dog.selected:before {color:var(--gold)}
@@ -210,3 +210,79 @@ body {background:radial-gradient(ellipse at top left,#282235,#11151c 60%);color:
 @keyframes lineFlash {from{background:white;box-shadow:0 0 36px 12px #fff3bf}to{box-shadow:0 0 16px #ffe09c}}
 @keyframes podiumLight {from{background-color:#ffdf8966}to{background-color:transparent}}
 @keyframes winReveal {from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+
+/* Betting desk. Keep the audio controls independent of the stake controls. */
+#sharedBet .deskHead,#deskSound,#compactRaceAdmin:not([hidden]) {
+ display:flex;align-items:center;gap:8px;flex-wrap:wrap
+}
+#sharedBet .deskHead {justify-content:space-between}
+#sharedBet #v763sound {padding:4px 10px;font-size:13px;border:1px solid #646584;color:#ddd9fa}
+#sharedBet #v763sound[aria-pressed=true] {border-color:var(--aqua);color:var(--aqua)}
+#deskSound input {margin:0;accent-color:var(--aqua)}
+#sharedBet #compactRaceAdmin:not([hidden]) {
+ padding:5px 10px;margin-bottom:5px;background:#10162c;border:1px solid #454367;
+ border-radius:8px;color:#c5b8ff;font-size:14px
+}
+#compactRaceAdmin .controls {margin:0;padding:0}
+#compactRaceAdmin .muted:empty {display:none}
+#sharedBet #compactRaceAdmin button {min-height:31px;padding:5px 10px;font-size:14px;border-radius:6px}
+#sharedBet #compactRaceAdmin button:disabled {opacity:.55;color:#ced4e9;background:#303650}
+#sharedBet #v76start:enabled,#sharedBet #v763auto[aria-pressed=true] {background:var(--aqua);color:#142136}
+#sharedBet #v76retry:enabled {background:#ffb089;color:#321e1a}
+#sharedBet #v763auto[aria-pressed=false]:enabled {background:#302851;border:1px solid #796cae;color:#eeeaff}
+#sharedBet #v763cards {margin:4px 0 6px}
+#sharedBet #v763cards .v763dog {padding:2px 2px 4px}
+#sharedBet .v763dog.selected {box-shadow:inset 0 0 0 1px var(--gold),0 0 10px #ffcc6930;background:linear-gradient(135deg,#70502a,#3a2b42);opacity:1}
+#sharedBet .stakeEntry {display:grid;grid-template-columns:auto minmax(110px,1fr) auto;gap:6px;margin:0;align-items:stretch}
+#sharedBet #v763quick {display:flex;gap:4px;margin:0}
+#sharedBet #v763quick button {flex:auto;padding:6px clamp(5px,.5vw,10px);font-variant-numeric:tabular-nums}
+#sharedBet .stakeBox {position:relative;justify-content:center;min-width:0}
+#sharedBet .stakeBox span {position:absolute;right:9px;font-size:15px;color:var(--gold)}
+.race-view .wrap #sharedBet #v76amount {width:100%;height:100%;min-height:38px;padding:5px 29px 5px 10px}
+#sharedBet #v76bet {min-height:38px;min-width:108px}
+#sharedBet #v76bet:disabled {opacity:1;background:#2b344d;border:1px solid #465778;color:#b7cadf}
+#sharedBet .v763progress {margin:5px 0 4px}
+.betSummary {display:grid;grid-template-columns:1fr 1.35fr 1.1fr;gap:5px}
+#sharedBet .betSummary>div {margin:0;padding:3px 10px;background:#10162a;border-radius:6px;overflow-wrap:anywhere;line-height:1.25;font-variant-numeric:tabular-nums}
+#sharedBet .betSummary small {display:block;font-size:12px;color:#bbbfd8}
+#sharedBet .betSummary strong {font-size:clamp(14px,.96vw,17px)}
+#sharedBet #v763selfresult {color:#ffada5}
+#sharedBet #v763selfresult.won {color:var(--aqua);background:#18333d}
+#sharedRanks #v76ranks {min-height:256px;overflow-y:auto}
+#sharedRanks #v76ranks .rankrow {font-size:clamp(14px,.95vw,17px)}
+#sharedMiddle #awardNotice .ruleMetrics {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;margin:0}
+#awardNotice .ruleMetrics details {background:#16192f;border-radius:6px;padding:5px 8px;overflow-wrap:anywhere}
+#awardNotice .ruleMetrics summary {cursor:pointer;list-style:none}
+#awardNotice .ruleMetrics summary:after {content:'＋';position:absolute;right:0;top:0;color:var(--soft)}
+#awardNotice .ruleMetrics details[open] summary:after {content:'−'}
+#awardNotice .ruleMetrics summary {position:relative}
+#awardNotice .ruleMetrics summary strong {white-space:normal;font-size:clamp(14px,1vw,17px);margin-top:3px}
+#awardNotice .ruleMetrics summary small {font-size:13px;padding-right:14px}
+#sharedMiddle #awardNotice:has(details[open]) {max-height:40vh;overflow:auto}
+@media(max-width:1200px){
+ #sharedBet .stakeEntry {grid-template-columns:1fr auto}
+ #sharedBet #v763quick {grid-column:1/-1}
+}
+@media(max-width:640px){
+ #sharedBet .betSummary {grid-template-columns:1fr 1fr}
+ #sharedBet #betChoice {grid-column:1/-1;grid-row:1}
+ #sharedBet #v763cards {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+@media(prefers-reduced-motion:no-preference){
+ #raceTrackPanel .stadium-stand:after {transition:box-shadow .45s ease}
+ #raceTrackPanel:has(#track.race-active) .stadium-stand:after {
+   box-shadow:inset 0 12px 24px #82caff55,inset 0 -5px 15px #b99cff55
+ }
+ #raceTrackPanel:has(#track.race-active.v770sprint) .stadium-stand:after {
+   box-shadow:inset 0 14px 28px #f9cc7780,inset 0 -7px 18px #ffac5966
+ }
+ #track.race-active.finalRush .finish {box-shadow:0 0 22px #ffca70,0 0 54px 12px #ffcd7370}
+ #raceTrackPanel:has(#track.race-active.finalRush) .stadium-stand:after {
+   box-shadow:inset 0 16px 31px #ffd57699,inset -12px -8px 22px #ffab5c88
+ }
+}
+#eventBackupList {display:grid;gap:6px;margin:6px 0;max-height:145px;overflow:auto}
+#eventBackupList:empty {display:none}
+#eventBackupList button {background:#242342;border-color:#696696;color:#e4dcff}

@@ -41,25 +41,25 @@ function showNotice(c){
  if(!user)return;
  const metrics=line(noticeBody,'','div');
  metrics.className='ruleMetrics';
- const rules=[['총 경기','10경기'],['베팅','30초'],['경주','25초'],['참가 골드',fmt(gold)+'G']];
- if(festival)rules.push(['기본 보상',fmt(BASE_POINTS)+'P']);
- rules.push(['최종 분배','골드 비율']);
- for(const [label,value] of rules){
-   const stat=line(metrics,'','div');
-   line(stat,label,'small');
-   line(stat,value,'strong');
+ function rule(title,value,description){
+   const detail=line(metrics,'','details');
+   const summary=line(detail,'','summary');
+   line(summary,title,'small');
+   line(summary,value,'strong');
+   line(detail,description);
+   return detail;
  }
- const more=line(noticeBody,'','details');
- line(more,'참가 방법과 세부 규칙','summary');
- line(more,'첫 경기 전 참가 신청 → 강아지와 배당률 확인 → 금액 확정 (경기당 1회)');
- if(festival)line(more,'기본 보상을 뺀 포인트는 최종 골드 비율로 나눕니다. 전원 0G이면 균등 분배합니다.');
- line(more,'찬조품은 전원 추첨하며 한 순환 내 중복을 제외합니다.');
+ rule('🏁 참가 및 베팅',`10경기 · ${fmt(gold)}G`,'첫 경기 전 무료 참가 · 배당 확인 후 경기당 1회 확정 · 베팅 30초 / 경주 25초');
+ rule('🏆 최종 포인트',festival?`1인 기본 ${fmt(BASE_POINTS)}P`:'최종 G 비율',
+   (festival?'기본 보상 제외 후 ':'')+'최종 보유 G 비율로 분배 · 전원 0G이면 균등 분배');
+ const gifts=rule('🎁 찬조품 추첨',c?`전원 대상 · ${c.gifts.reduce((n,g)=>n+g.count,0)}건`:'설정 대기','전체 참가자 대상 · 한 순환 내 중복 당첨 제외');
+ const points=rule('💎 이벤트 포인트',c?`총 ${fmt(c.total)}P`:'설정 대기','G는 경기 점수이며 별도 지급 수단이 아닙니다.');
  if(c){
-   line(more,`기본 ${fmt(c.base)}P · 찬조 ${fmt(c.total-c.base)}P`);
-   c.cash.forEach(x=>line(more,`${x.name} · ${fmt(x.amount)}P`));
-   c.gifts.forEach(x=>line(more,`${x.name} · ${x.item} ${fmt(x.qty)}개 × ${x.count}회`));
+   line(points,`기본 ${fmt(c.base)}P · 찬조 ${fmt(c.total-c.base)}P`);
+   c.cash.forEach(x=>line(points,`${x.name} · ${fmt(x.amount)}P`));
+   c.gifts.forEach(x=>line(gifts,`${x.name} · ${x.item} ${fmt(x.qty)}개 × ${x.count}회`));
  }
- line(more,'무료 참가 · 경기 점수 G는 별도 지급 수단이 아닙니다.');}
+}
 let boardSignature='',lastCeremony='';
 function render(){let c=null;try{if(record.config)c=normalizeConfig(record.config)}catch(e){status(e.message)}const locked=!!data.roundClock; archivePanel.hidden=!admin;$('awardEditor').hidden=!admin||!data.event||locked;const summary=$('awardSummary'),sig=JSON.stringify([key,c,locked]);if(sig!==lastSig){lastSig=sig;summary.replaceChildren();line(summary,c?`총 ${fmt(c.total)}P`:'분배 설정 대기','strong');if(c){const detail=document.createElement('details');detail.className='compact-details';line(detail,`찬조품 ${c.gifts.reduce((n,g)=>n+g.count,0)}건 · 상세 보기`,'summary');summary.append(detail);line(detail,`기본 ${fmt(c.base)}P · 찬조 ${fmt(c.total-c.base)}P`);c.cash.forEach(x=>line(detail,`${x.name} · ${fmt(x.amount)}P`));c.gifts.forEach(x=>line(detail,`${x.name} · ${x.item} ${fmt(x.qty)}개 × ${x.count}회`));if(locked)line(detail,'경기 시작 · 분배 설정 잠금')}if(!dirty)fill(c)}updateDraft();showNotice(c);const final=record.result;
  panel.hidden=!admin&&!final;

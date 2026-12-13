@@ -20,7 +20,14 @@ class RaceStride {
     this.reset();
   }
 
+  cancelHighlights() {
+    this.laneEffect?.cancel();
+    this.rankEffect?.cancel();
+    this.laneEffect = this.rankEffect = null;
+  }
+
   reset() {
+    this.cancelHighlights();
     this.time = 0;
     this.progress = 0;
     this.speed = 0;
@@ -46,6 +53,7 @@ class RaceStride {
     const previousSpeed = this.speed;
     const remaining = duration - elapsed;
     // One unit of speed is a complete track per race duration.
+    if (resume || reduced || remaining <= 0) this.cancelHighlights();
     if (resume) {
       this.speed = 0;
       this.landing = null;
@@ -61,12 +69,15 @@ class RaceStride {
       if (!reduced && !resume && this.rank && elapsed > .2 && remaining > 0) {
         if (place < this.rank) {
           this.passUntil = elapsed + .38;
-          this.badge.parentElement.animate([
-            {boxShadow:'inset 0 -2px 0 #83fff5, inset 0 -12px 22px #58dbff44'},
+          this.laneEffect?.cancel();
+          this.laneEffect = this.badge.parentElement.animate([
+            {boxShadow:'inset 0 -2px 0 #ffe18a, inset 0 -12px 22px #ffbd4b52'},
+            {boxShadow:'inset 0 -2px 0 #83fff5, inset 0 -12px 22px #58dbff44',offset:.38},
             {boxShadow:'none'}
           ], {duration:380, easing:'ease-out'});
         }
-        this.badge.animate([
+        this.rankEffect?.cancel();
+        this.rankEffect = this.badge.animate([
           {transform:'translateY(3px)', color:'#fff'},
           {transform:'translateY(-1px)', color:'#75ffe6', offset:.45},
           {transform:'none'}
@@ -91,7 +102,9 @@ class RaceStride {
     const passing = Math.max(0, (this.passUntil - elapsed) / .38);
     const ahead = rank > 0 ? order[rank - 1] : -1;
     const gap = ahead < 0 ? Infinity : positions[ahead] - progress;
-    const chasing = gap < .036 && this.speed > strides[ahead].speed;
+    // Build the wake as a faster runner closes the gap. No positional offsets.
+    const closing = gap < .036 ? Math.max(0, this.speed - strides[ahead].speed) : 0;
+    const chase = Math.min(1, closing * 3) * Math.max(0, 1 - gap / .036);
     const duel = sprint > 0 && (gap < .026 ||
       (rank < 5 && progress - positions[order[rank + 1]] < .026));
 
@@ -112,7 +125,7 @@ class RaceStride {
     const frame = Math.floor(this.phase) % 22;
     if (elapsed - this.lastPaint >= 1 / 45) {
       this.lastPaint = elapsed;
-      const boost = Math.min(1, acceleration * .12 + passing + (chasing ? .36 : 0) + (duel ? .3 : 0));
+      const boost = Math.min(1, acceleration * .12 + passing + chase * .72 + (duel ? .3 : 0));
       this.paintTrail(elapsed, frame, sprint, boost, passing);
     }
     return frame;
@@ -123,7 +136,7 @@ class RaceStride {
     const strength = Math.min(1, this.speed * .45 + boost * .4 + sprint * .36);
     ctx.clearRect(0, 0, 450, 75);
     this.trailVisible = true;
-    ctx.globalAlpha = strength * .32;
+    ctx.globalAlpha = strength * .32 + passing * .14;
     ctx.fillStyle = this.glow;
     ctx.fillRect(100, 0, 215, 75);
     if (strength > .6) {
@@ -132,7 +145,7 @@ class RaceStride {
     }
 
     // Local origin of the 150 x 75 runner is (150, 0); trails stay behind it.
-    const length = 18 + 63 * strength;
+    const length = 18 + 63 * strength + 22 * passing;
     ctx.fillStyle = passing ? '#ffe792' : '#b3f6ff';
     for (let i = 0; i < 4; i++) {
       const pulse = (time * 3 + i * .37 + this.offset) % 1;
@@ -144,7 +157,7 @@ class RaceStride {
     // Bursts follow the two push-offs in the original sprite sequence.
     const kick = (frame % 11) < 5 ? 1 : .45;
     ctx.fillStyle = sprint ? '#ffdda4' : '#c4d6dc';
-    for (let i = 0; i < 4 + strength * 6; i++) {
+    for (let i = 0; i < 4 + strength * 5 + sprint * 2; i++) {
       const age = (time * 3.4 + i * .618 + this.offset) % 1;
       const x = 189 - age * (46 + strength * 60) - (i % 3) * 7;
       const y = 69 - Math.sin(age * Math.PI) * (4 + (i % 4) * 3);

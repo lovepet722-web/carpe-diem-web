@@ -114,7 +114,7 @@ check('current release cache keys and version labels agree', () => {
   assert.match(shell, /DOG RACE V0\.8\.2/);
   assert.match(race, /dograce\/index\.html\?v=0820/);
   assert.match(page, /V0\.8\.2/);
-  assert.match(page, /dograce-v076\.js\?v=0810/);
+  assert.match(page, /dograce-v076\.js\?v=0820-desk/);
 });
 
 check('verified parent admin role and UID propagate to all race modules', () => {

@@ -109,19 +109,17 @@ function syncDraw(){
 }
 
 function startSpin(draw,remaining){
- // The transaction timestamps the draw before it reaches this browser.
- // Fit complete turns into the time left instead of starting in the slow tail.
- const duration=Math.max(REVEAL_MS,remaining);
- const turns=Math.max(2,Math.round(6*duration/SPIN_MS));
+ // Use one shared timeline. Rejoining late resumes the same gentle slowdown
+ // without cramming extra turns into the last seconds.
  const turn=2*Math.PI;
- const target=turns*turn+(turn+resultAngle(draw));
+ const target=3*turn+resultAngle(draw);
  // Rotate the painted face and rim together. The pointer stays on the fixed frame.
  drawWheel(draw.names);
  rotor.style.transform='none';
  const motion=rotor.animate([
    {transform:'rotate(0rad)'},
    {transform:'rotate('+target+'rad)'}
- ],{duration,easing:'cubic-bezier(.33,.76,.67,1)',fill:'forwards'});
+ ],{duration:SPIN_MS,delay:remaining-SPIN_MS,easing:'cubic-bezier(.33,.54,.67,1)',fill:'forwards'});
  spinAnimation=motion;
  motion.onfinish=()=>{
    if(spinAnimation!==motion||state.draw?.id!==draw.id)return;

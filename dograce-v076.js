@@ -8,7 +8,18 @@ import {cueFor,makeCueGate,cueNotes} from './dograce-audio-v0771.js?v=07781';
 import {canOpenRound} from './dograce-admin-core.js?v=0773';
 const app=getApps().length?getApp():initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),base='dogRaceV071';
 const R=p=>ref(db,base+(p?'/'+p:'')),$=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString('ko-KR');
-const panel=document.createElement('div');panel.className='panel';panel.id='sharedBet';panel.style.cssText='margin:8px;border:1px solid #cda962;padding:14px';panel.innerHTML=`<h2>베팅 데스크</h2><div id="v76status" class="notice">연결 중</div><div class="controls"><button id="v76open" hidden>30초 베팅 열기</button><button id="v76start" hidden>경주 START</button><button id="v76retry" hidden>정산 재시도</button></div><div id="v763cards" class="v763cards" aria-label="강아지 선택"></div><div class="controls stakeEntry"><label>강아지 <select id="v76dog">${NAMES.map((n,i)=>`<option value="${i}">${i+1}. ${n} (${(100/PROB[i]).toFixed(2)}배)</option>`).join('')}</select></label><label>베팅 금액 (G) <input id="v76amount" type="number" min="1" step="1" value="0"></label><button id="v76bet" disabled>베팅 확정</button></div><div id="v763quick" class="v763quick"></div><div class="v763progress" role="progressbar" aria-label="베팅 남은 시간"><div id="v763bar"></div></div><div id="v763selfresult" class="v763result" role="status" hidden></div><div id="v76self" class="notice"></div><div id="v76expected" class="muted"></div><div id="v76ranks" class="rank-scroll" style="max-height:220px"></div><h3>경주 기록</h3><div id="v76history" class="history" style="max-height:180px;overflow:auto"></div><div id="v76error" class="notice" role="status"></div><div class="muted">무료 경기 점수 · 실제 지급은 관리자 별도 처리</div>`;document.querySelector('.wrap>section').append(panel);
+const panel=document.createElement('div');panel.className='panel';panel.id='sharedBet';panel.style.cssText='margin:8px;border:1px solid #cda962;padding:14px';panel.innerHTML=`<div class="deskHead"><h2>베팅 데스크</h2><div id="deskSound" role="group" aria-label="경주 효과음"></div></div>
+<div id="v76status" class="notice">연결 중</div><div class="controls"><button id="v76open" hidden>30초 베팅 열기</button><button id="v76start" hidden>경주 START</button><button id="v76retry" hidden>정산 재시도</button></div><div id="v763cards" class="v763cards" aria-label="강아지 선택"></div><div class="controls stakeEntry"><label>강아지 <select id="v76dog">${NAMES.map((n,i)=>`<option value="${i}">${i+1}. ${n} (${(100/PROB[i]).toFixed(2)}배)</option>`).join('')}</select></label>
+ <div id="v763quick" class="v763quick"></div>
+ <label class="stakeBox"><input aria-label="베팅 금액 (G)" id="v76amount" type="number" min="1" step="1" value="0"><span>G</span></label>
+ <button id="v76bet" disabled>베팅 확정</button>
+</div>
+<div class="v763progress" role="progressbar" aria-label="베팅 남은 시간"><div id="v763bar"></div></div>
+<div class="betSummary">
+ <div id="v76self"></div><div id="betChoice"></div><div id="v76expected"></div>
+ <div id="v763selfresult" role="status" hidden></div>
+</div>
+<div id="v76ranks" class="rank-scroll" style="max-height:220px"></div><h3>경주 기록</h3><div id="v76history" class="history" style="max-height:180px;overflow:auto"></div><div id="v76error" class="notice" role="status"></div><div class="muted">무료 경기 점수 · 실제 지급은 관리자 별도 처리</div>`;document.querySelector('.wrap>section').append(panel);
 const middle=document.getElementById('sharedMiddle');
 const ranksPanel=document.createElement('div');ranksPanel.className='panel';ranksPanel.id='sharedRanks';ranksPanel.innerHTML='<h2>🏆 실시간 순위</h2><div class="rankrow"><b>순위</b><b>닉네임</b><b style="text-align:right">보유 G</b></div>';ranksPanel.append($('v76ranks'));middle.append(ranksPanel);
 panel.querySelector('h3').remove();
@@ -26,7 +37,14 @@ const state=()=>stateOf(data,now());
 const eventKey=()=>data.event?`${data.event.createdBy}:${data.event.at}`:'';
 const autoBtn=document.createElement('button');autoBtn.id='v763auto';autoBtn.hidden=true;autoBtn.textContent='자동 진행 OFF';$('v76retry').after(autoBtn);
 const autoNote=document.createElement('div');autoNote.className='muted';autoBtn.parentElement.after(autoNote);
-const adminActions=document.createElement("details");adminActions.className="compact-details";adminActions.id="compactRaceAdmin";adminActions.hidden=true;const adminTitle=document.createElement("summary");adminTitle.textContent="관리자 경기 진행";const adminControls=autoBtn.parentElement;adminControls.before(adminActions);adminActions.append(adminTitle,adminControls,autoNote);
+const adminActions=document.createElement('div');
+adminActions.id='compactRaceAdmin';
+adminActions.hidden=true;
+const adminTitle=document.createElement('strong');
+adminTitle.textContent='경기 관리';
+const adminControls=autoBtn.parentElement;
+adminActions.append(adminTitle,adminControls,autoNote);
+panel.prepend(adminActions);
 autoBtn.onclick=()=>{if(!admin||!connected||!data.event)return;auto=!auto;autoEvent=auto?eventKey():'';autoKey='';draw()};
 const cardButtons=NAMES.map((n,i)=>{const b=document.createElement('button');b.type='button';b.className='v763dog';const art=document.createElement('span');art.className='v763art';art.style.backgroundImage=`url(game/sprites/greyhound_${i+1}.png)`;const label=document.createElement('strong');b.dataset.lane=String(i+1);label.textContent=n;const info=document.createElement('small');info.textContent=`${PROB[i]}% · ${(100/PROB[i]).toFixed(2)}배`;b.append(art,label,info);b.onclick=()=>{$('v76dog').value=String(i);draw()};$('v763cards').append(b);return b});
 const amountInput=$('v76amount');
@@ -45,9 +63,9 @@ const saveResult=document.createElement('button');saveResult.type='button';saveR
 saveResult.onclick=()=>{if(!admin||state()!=='finished'||!connected||!offsetReady)return;const url=URL.createObjectURL(new Blob([eventCsv(data)],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='CARPE_DIEM_'+String(data.event.at)+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 let seenEvent='';
 function updateStats(s){statsPanel.hidden=s!=='finished';saveResult.hidden=!admin||s!=='finished';saveResult.disabled=!connected||!offsetReady}
-const sound=document.createElement('button');sound.type='button';sound.id='v763sound';sound.textContent='효과음 OFF';sound.setAttribute('aria-pressed','false');$('v763quick').append(sound);
+const sound=document.createElement('button');sound.type='button';sound.id='v763sound';sound.textContent='효과음 OFF';sound.setAttribute('aria-pressed','false');$('deskSound').append(sound);
 let audio=null,soundOn=false,soundBusy=false;const takeCue=makeCueGate();
-const volume=document.createElement('input');volume.type='range';volume.min='0';volume.max='100';volume.value='35';volume.setAttribute('aria-label','경주 효과음 볼륨');volume.title='효과음 볼륨';volume.style.width='76px';$('v763quick').append(volume);
+const volume=document.createElement('input');volume.type='range';volume.min='0';volume.max='100';volume.value='35';volume.setAttribute('aria-label','경주 효과음 볼륨');volume.title='효과음 볼륨';volume.style.width='76px';$('deskSound').append(volume);
 sound.onclick=async()=>{if(soundBusy)return;if(soundOn){soundOn=false;sound.textContent='효과음 OFF';sound.setAttribute('aria-pressed','false');try{await audio?.suspend()}catch{}return}soundBusy=true;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)throw Error('no audio');audio=audio||new A();await audio.resume();soundOn=audio.state==='running';sound.textContent=soundOn?'효과음 ON':'효과음 OFF';sound.setAttribute('aria-pressed',String(soundOn))}catch{sound.textContent='효과음 사용 불가'}finally{soundBusy=false}};
 function playCue(cue){if(!soundOn||!audio||audio.state!=='running'||document.hidden)return;try{const level=Number(volume.value)/100*.075;if(!level)return;for(const [freq,delay,duration] of cueNotes(cue)){const o=audio.createOscillator(),g=audio.createGain(),at=audio.currentTime+delay;o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(level,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+duration);o.connect(g);g.connect(audio.destination);o.onended=()=>{o.disconnect();g.disconnect()};o.start(at);o.stop(at+duration+.01)}}catch{}}
 function updateAuto(s){if(!admin||!connected||!offsetReady||!user||!eventKey()||eventKey()!==autoEvent||s==='finished'||s==='invalid'||s==='none'){auto=false;autoKey=''}autoBtn.hidden=!admin;autoBtn.disabled=!connected||!data.event||s==='finished'||s==='invalid';autoBtn.textContent=auto?'자동 진행 ON · 중지':'자동 진행 OFF';autoBtn.setAttribute('aria-pressed',String(auto));autoNote.textContent=auto?'관리자 화면 연결 유지 필요 · 정산 후 5초 뒤 다음 경기':'';if(!auto)return;const k=`${eventKey()}:${data.roundClock?.openedAt||0}:${s}`;if(k!==autoKey){autoKey=k;autoSince=Date.now()}if(busy||settling)return;const delay=s==='next'?5000:1500;if(Date.now()-autoSince<delay)return;if(s==='ready'||s==='next'||s==='waiting'){if(!Object.keys(data.participants||{}).length)return;autoSince=Date.now()+3500;$(s==='waiting'?'v76start':'v76open').click()}}
@@ -64,23 +82,77 @@ function renderFinalScore(view){
  for(const p of view.rows){const tr=add(body,'tr','',p.self?'v769me':'');add(tr,'td',p.rank+'위');add(tr,'td',p.name+(p.self?' (나)':''));add(tr,'td',fmt(p.g));add(tr,'td',(p.delta>=0?'+':'')+fmt(p.delta))}
 }
 
+function metric(id,label,value){
+ const tile=$(id);
+ if(!tile.firstChild)tile.append(document.createElement('small'),document.createElement('strong'));
+ if(tile.firstChild.textContent!==label)tile.firstChild.textContent=label;
+ if(tile.lastChild.textContent!==value)tile.lastChild.textContent=value;
+}
+function renderRanks(rows){
+ const list=$('v76ranks'),sig=JSON.stringify([eventKey(),user?.uid,rows.map(([id,p])=>[id,p.name,p.g])]);
+ if(sig===rankSig)return;
+ rankSig=sig;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const previous=new Map(Array.from(list.children,row=>[row.dataset.uid,{top:row.offsetTop,rank:row.dataset.rank}]));
+ let place=0;
+ const items=rows.map(([uid,p],i)=>{
+   if(!i||rows[i-1][1].g!==p.g)place=i+1;
+   const el=document.createElement('div');
+   el.className='rankrow';
+   el.dataset.uid=uid;
+   el.dataset.rank=String(place);
+   if(uid===user?.uid)el.classList.add('self');
+   for(const v of [place+'위',p.name+(uid===user?.uid?' (나)':''),fmt(p.g)+'G']){
+     const span=document.createElement('span');
+     span.textContent=v;
+     el.append(span);
+   }
+   return el;
+ });
+ list.replaceChildren(...items);
+ if(reduced)return;
+ for(const el of items){
+   const old=previous.get(el.dataset.uid);
+   if(!old||old.rank===el.dataset.rank)continue;
+   const shift=Math.max(-64,Math.min(64,old.top-el.offsetTop));
+   el.animate([{transform:`translateY(${shift}px)`,backgroundColor:'#89653b'},{}],{duration:350,easing:'ease-out'});
+ }
+}
+
 function draw(){const s=state(),me=user&&data.participants?.[user.uid],c=data.roundClock,r=data.racePreview,done=!!me&&!!c&&me.betRound===c.openedAt,ready=connected&&offsetReady&&!!user;
  const names={none:'이벤트 방 생성 대기',ready:'첫 경기 베팅 대기',betting:`베팅 접수 중 · ${Math.max(0,Math.ceil((c?.closesAt-now())/1000))}초`,waiting:'베팅 마감 · START 대기',racing:`${r?.race}Race 진행 중`,settling:'정산 확인 중',next:'정산 완료 · 다음 Race 대기',finished:'10Race 종료 · 최종 순위',invalid:'이전 버전 데이터 · 관리자 공용 이벤트 초기화 필요'};
  $('v76status').textContent=ready?names[s]:'연결 확인 중 · 재접속 후 공용 상태 복구';$('v76status').classList.toggle('connection-warning',!ready||s==='invalid');adminActions.hidden=!admin;
  for(const id of ['v76open','v76start','v76retry'])$(id).hidden=!admin;
  $('v76open').textContent=s==='next'?'다음 Race · 30초 베팅 열기':'30초 베팅 열기';$('v76open').disabled=!ready||busy||!canOpenRound(s,Object.keys(data.participants||{}).length,window.carpeAwardReady);$('v76start').disabled=!ready||busy||s!=='waiting';$('v76retry').disabled=!ready||settling||s!=='settling';
  for(const id of ['v76dog','v76amount','v76bet'])$(id).disabled=!ready||busy||s!=='betting'||!me||done||me.g<1;
+ if(done){
+   $('v76dog').value=String(me.betDog);
+   amountInput.value=String(me.betAmount);
+ }
  const canBet=!$('v76bet').disabled,selected=Number($('v76dog').value);
  cardButtons.forEach((b,i)=>{b.disabled=!canBet;b.classList.toggle('selected',i===selected);b.setAttribute('aria-pressed',String(i===selected))});quickButtons.forEach(([b,v])=>b.disabled=!canBet||(v>0&&(!Number.isSafeInteger(Number(amountInput.value))||Number(amountInput.value)<0||Number(amountInput.value)+v>(me?.g||0))));
- $('v76amount').max=String(me?.g||0);
+ amountInput.max=String(done?me.betAmount:me?.g||0);
  const remaining=s==='betting'?Math.max(0,c.closesAt-now()):0,sec=Math.ceil(remaining/1000);$('v763bar').style.width=(remaining/30000*100)+'%';$('v763bar').classList.toggle('urgent',sec>0&&sec<=5);$('v76status').classList.toggle('v763urgent',s==='betting'&&sec<=5);$('v76status').classList.toggle('v763ready',s==='betting');
  const headRace=s==='betting'||s==='waiting'?Math.min(10,(r?.race||0)+1):r?.race||1;$('raceNum').textContent=`RACE ${headRace} / 10`;$('phase').textContent=names[s];
- const result=$('v763selfresult');const settled=done&&me.paidRound===me.betRound&&!!data.roundResults?.[String(c.openedAt)]&&r?.roundId===c.openedAt;result.hidden=!settled;if(settled){const gain=credit(me.betAmount,me.betDog,r.winner);result.textContent=gain?`당첨 · ${fmt(gain)}G 지급 (원금 포함) · 현재 ${fmt(me.g)}G`:`미당첨 · 현재 ${fmt(me.g)}G`;result.classList.toggle('won',gain>0)}
+ const settled=done&&me.paidRound===me.betRound&&!!data.roundResults?.[String(c.openedAt)]&&r?.roundId===c.openedAt;
  const cue=ready?cueFor(s,c,r,now()):null;if(takeCue(eventKey(),cue))playCue(cue);
  const rows=Object.entries(data.participants||{}).sort((a,b)=>b[1].g-a[1].g||a[0].localeCompare(b[0]));const rank=me?1+rows.filter(([,p])=>p.g>me.g).length:0;
- $('v76self').textContent=me?`내 순위 ${rank}위 · ${fmt(me.g)}G${done?` · ${NAMES[me.betDog]} ${fmt(me.betAmount)}G 확정${me.paidRound===me.betRound?' · 정산 완료':''}`:''}`:'참가 후 베팅 가능';
- const a=Number($('v76amount').value),dog=Number($('v76dog').value);$('v76expected').textContent=Number.isSafeInteger(a)&&a>0&&a<=(me?.g??0)?`예상 당첨금(원금 포함) ${fmt(credit(a,dog,dog))}G`:'';
- const list=$('v76ranks'),sig=JSON.stringify([user?.uid,rows.map(([id,p])=>[id,p.name,p.g])]);if(sig!==rankSig){const previous=new Map(Array.from(list.children,row=>[row.dataset.uid,row.offsetTop]));rankSig=sig;list.replaceChildren();rows.forEach(([uid,p],i)=>{const el=document.createElement('div');el.className='rankrow';el.dataset.uid=uid;el.dataset.rank=String(1+rows.filter(([,x])=>x.g>p.g).length);if(uid===user?.uid)el.classList.add('self');for(const v of [`${1+rows.filter(([,x])=>x.g>p.g).length}위`,`${p.name}${uid===user?.uid?' (나)':''}`,`${fmt(p.g)}G`]){const span=document.createElement('span');span.textContent=v;el.append(span)};list.append(el);const shift=previous.get(uid)-el.offsetTop;if(shift&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{transform:`translateY(${shift}px)`},{transform:'none'}],{duration:230,easing:'ease-out'})});}
+ const stake=done?me.betAmount:Number(amountInput.value);
+ const valid=done||(Number.isSafeInteger(stake)&&stake>0&&stake<=me?.g);
+ const buttonLabel=settled?'정산 완료':done?'베팅 확정됨':'베팅 확정';
+ if($('v76bet').textContent!==buttonLabel)$('v76bet').textContent=buttonLabel;
+ metric('v76self',me?`${done&&!settled?'잔여':'보유'} 골드 · ${rank}위`:'참가 전',me?fmt(me.g)+'G':'—');
+ metric('betChoice',done?'확정 베팅':'선택 · 베팅액',`${NAMES[selected]} · ${fmt(stake)}G`);
+ $('v763selfresult').hidden=!settled;
+ $('v76expected').hidden=settled;
+ if(settled){
+   const paid=credit(stake,selected,r.winner),net=paid-stake;
+   metric('v763selfresult',`${paid?'당첨':'미당첨'} · 지급 ${fmt(paid)}G`,`순증감 ${net>0?'+':''}${fmt(net)}G`);
+   $('v763selfresult').classList.toggle('won',paid>0);
+ }else{
+   metric('v76expected','예상 당첨금 (원금 포함)',valid?fmt(credit(stake,selected,selected))+'G':stake?'금액 확인':'—');
+ }
+ renderRanks(rows);
  finalPanel.hidden=s!=='finished';if(s==='finished'){const finalSig=JSON.stringify([eventKey(),user?.uid,rows.map(([id,p])=>[id,p.name,p.g]),data.roundResults]);if(finalPanel.dataset.sig!==finalSig){finalPanel.dataset.sig=finalSig;renderFinalScore(finalScoreView(data,user?.uid))}}else{finalPanel.dataset.sig='';finalPanel.replaceChildren()}
 
  historyDetail.hidden=s!=='finished';
@@ -116,7 +188,7 @@ async function settle(){if(!admin||!connected||!offsetReady||settling||state()!=
  const count=Object.keys(bets).length;const tx=await runTransaction(R('roundResults/'+key),old=>old?undefined:{roundId:round,race:r.race,winner:r.winner,count,...(fresh.event.policy==='festival080'&&count?{bets}:{}),at:Math.floor(now())},{applyLocally:false});if(!tx.committed&&tx.snapshot.val()?.roundId!==round)throw Error('정산 기록 저장 실패');err='';}catch(e){statusError(e)}finally{settling=false;draw()}}
 function receive(v){
  data=v||{};const ek=eventKey();
- if(ek!==seenEvent){seenEvent=ek;seen='';seenClock=null;auto=false;autoKey='';window.carpeResetLocalPreview?.()}
+ if(ek!==seenEvent){amountInput.value='0';$('v76dog').value='0';seenEvent=ek;seen='';seenClock=null;auto=false;autoKey='';window.carpeResetLocalPreview?.()}
  const r=data.racePreview,c=data.roundClock;
  if((c?.openedAt??null)!==seenClock){seenClock=c?.openedAt??null;if(!r||r.roundId!==seenClock){window.carpeResetLocalPreview?.();seen='';}}
  const valid=!!data.event&&!!c&&!!r&&isValidRacePreview(r)&&r.roundId===c.openedAt&&r.startedAt>=c.closesAt;

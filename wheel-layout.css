@@ -212,8 +212,8 @@ body:has(#room:not([hidden]) #wheelDashboard:not([hidden])) > footer {display:no
 /* Keep the input outside the scrolling message list. */
 #wheelDashboard .right {
   display:grid;
-  grid-template-rows:auto minmax(0,1fr) minmax(0,.58fr) minmax(0,1.48fr);
-  gap:var(--gap);
+  grid-template-rows:auto minmax(0,.76fr) minmax(0,1fr) minmax(0,1.58fr);
+  gap:clamp(7px,1vh,12px);
 }
 #wheelDashboard .draw-summary {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px}
 #wheelDashboard .draw-summary h3 {border:0;padding:0;margin:0}
@@ -246,7 +246,16 @@ body:has(#room:not([hidden]) #wheelDashboard:not([hidden])) > footer {display:no
   scrollbar-color:#75678d #12182d;
   scrollbar-width:thin;
 }
-#wheelDashboard .item {padding:6px 3px;font-size:14px;line-height:1.35}
+#wheelDashboard .right .panel {padding:8px 12px}
+#wheelDashboard .right :is(.two-lists,.history-panel,.chat-panel) h3 {padding-bottom:4px;margin-bottom:4px}
+#wheelDashboard .item {padding:3px;font-size:14px;line-height:1.35}
+#wheelDashboard #history .item {padding:2px 3px;line-height:19px}
+#wheelDashboard #history .item:nth-child(odd) {background:#ffffff06}
+#wheelDashboard #chatMessages {gap:1px;padding:2px 5px}
+#wheelDashboard #chatMessages .chat-line {flex:none;padding:2px 0;line-height:20px}
+#wheelDashboard #chatMessages .chat-line>div:last-child {display:flex;align-items:center}
+#wheelDashboard #chatMessages .chat-delete {min-height:20px;height:20px;padding:0 6px}
+#wheelDashboard .chat-panel .chat-form {margin-top:5px}
 #wheelDashboard .chat-form {flex:none}
 #wheelDashboard .chat-form input {flex:1}
 #wheelDashboard .chat-form button {flex:none}
@@ -259,7 +268,7 @@ body:has(#room:not([hidden]) #wheelDashboard:not([hidden])) > footer {display:no
   #wheelStage {grid-template-rows:auto min(85vw,560px) auto;gap:16px}
   #wheelStage .wheel-outcome {min-height:64px;height:auto}
   #wheelStage #prize {max-height:none}
-  #wheelDashboard .right {grid-template-rows:auto 220px 145px 365px}
+  #wheelDashboard .right {grid-template-rows:auto 220px 220px 400px}
   #wheelDashboard .right h3 {font-size:14px}
 }
 
