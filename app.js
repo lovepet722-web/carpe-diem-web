@@ -56,8 +56,8 @@ function render(){
    return line((index+1)+'. '+prize+mark);
  }));
  $('currentPrize').textContent=prizes[i]||'등록 대기';
- $('prize').textContent='🎁 '+(prizes[i]||'전리품 추첨');
- $('prize').hidden=!!result||spinning;
+ $('prize').hidden=!!result||spinning||!prizes[i];
+ $('prize').textContent=$('prize').hidden?'':'🎁 '+prizes[i];
  $('winner').hidden=!result;
  $('winnerName').textContent=result?.winner||'';
  $('wonPrize').textContent=result?.prize||'';
@@ -69,11 +69,12 @@ function render(){
    rotor.style.transform=hasDraw?'rotate('+resultAngle(d)+'rad)':'none';
    drawWheel(hasDraw?d.names:names,hasDraw?d.winner_index:-1);
  }
- let status='관리자 추첨 대기 중';
+ let status='추첨 대기 중';
  if(!wheelConnected)status='연결 확인 중…';
  else if(spinning)status='추첨 진행 중…';
  else if(result)status=results.length===prizes.length?'모든 추첨 완료':'추첨 완료';
  else if(!names.length)status='참가자 등록 대기 중';
+ else if(!prizes[i])status='상품 등록 대기 중';
  $('status').textContent=status;
  if(admin){const blocked=!wheelGuard();$('save').disabled=blocked;$('reset').disabled=blocked;$('spin').disabled=blocked||editDirty||!names.length||results.length!==i||i>=prizes.length;$('next').disabled=blocked||editDirty||results.length<=i||i+1>=prizes.length;$('namesEdit').disabled=blocked;$('prizesEdit').disabled=blocked;
  if(!editDirty){$('namesEdit').value=(state.names||[]).join('\n');$('prizesEdit').value=prizes.join('\n')}}

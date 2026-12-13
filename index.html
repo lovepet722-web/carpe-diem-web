@@ -29,17 +29,21 @@ body.race-shell #dogRaceFrame{height:100dvh!important;min-height:0!important;bor
 .shell-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}.shell-actions button{border:1px solid #79623f;background:#1c1b20;color:#eed9ac;border-radius:6px;padding:7px 10px;font-size:12px;cursor:pointer}.shell-actions button:disabled{opacity:.5}.shell-actions button:focus-visible{outline:2px solid #eac77f;outline-offset:2px}
 #login .login-art{letter-spacing:2.5px}#login .login-foot{letter-spacing:1.5px}#login input{width:100%}#login label{display:block}#login.login{box-sizing:border-box}#login button:focus-visible{outline:2px solid #fff0c4;outline-offset:3px}
 @media(max-width:680px){body:not(.race-shell)>.top{height:auto;min-height:52px;flex-wrap:wrap;gap:6px;padding:8px}body:not(.race-shell)>.top nav{order:3;width:100%;position:static;transform:none;display:flex;justify-content:center}.shell-actions{gap:4px}.shell-actions button{padding:5px 7px;font-size:11px}}
-</style><link rel="stylesheet" href="festival-theme.css?v=0810b"><link rel="stylesheet" href="wheel-layout.css?v=0810-final"></head><body class="festival-shell">
+</style><link rel="stylesheet" href="festival-theme.css?v=0810b"><link rel="stylesheet" href="wheel-layout.css?v=0810-finish"></head><body class="festival-shell">
 <header class="top"><div class="brand">♛ <b>CARPE DIEM</b></div><nav><button type="button" class="nav-tab active" id="wheelTab">🎁 길드 돌림판</button><button type="button" class="nav-tab" id="raceTab" hidden>🏁 DOG RACE</button></nav><div class="shell-actions"><span id="online" class="online">🟢 접속 0명</span><button type="button" id="shellFull">전체 화면</button><button type="button" id="shellLogout">로그아웃</button></div></header>
 <main><section id="login" class="panel login"><div class="login-art"><span class="login-crest" aria-hidden="true">♛</span>CARPE DIEM</div><h1>길드 전용 이벤트</h1><p class="sub">닉네임과 접속 코드로 입장하세요.</p><label>닉네임<input id="nickname" autocomplete="nickname" maxlength="16" placeholder="닉네임을 입력하세요"></label><label>접속 코드<input id="code" type="password" autocomplete="off" placeholder="접속 코드"></label><button id="enter" class="gold full">길드원으로 입장</button><p id="loginStatus" class="muted"></p><details><summary>⚙ 관리자 로그인</summary><label>이메일<input id="email" type="email" autocomplete="username"></label><label>비밀번호<input id="password" type="password" autocomplete="current-password"></label><button id="adminLogin" class="gold full">관리자로 입장</button></details><p class="login-foot">CARPE DIEM · MEMBERS ONLY</p></section>
 <section id="room" hidden><div class="dashboard" id="wheelDashboard"><aside class="side"><div class="panel profile"><div class="avatar">♛</div><div><b id="profileName">바이나</b><small id="profileRole">길드원</small></div></div><nav class="panel side-menu" aria-label="돌림판 메뉴">
   <a class="menu-item selected" href="#wheelStage" aria-current="page">🎲 돌림판 추첨</a>
 </nav>
-<section id="controls" class="panel" hidden><h3>🔒 관리자 설정</h3><label>참가자 (한 줄에 한 명)<textarea id="namesEdit" rows="5"></textarea></label><label>전리품 (한 줄에 한 개)<textarea id="prizesEdit" rows="3"></textarea></label>
-<button id="save" class="gold full">명단·전리품 저장</button>
-<button id="spin" class="gold full">🎡 추첨 시작</button>
-<button id="next" class="full">다음 회차</button>
-<button id="reset" class="secondary full">전체 추첨 초기화</button></section>
+<section id="controls" class="panel" hidden>
+  <h3>🔒 관리자 설정</h3>
+  <label>참가자 <small>한 줄에 한 명</small><textarea id="namesEdit" rows="3"></textarea></label>
+  <label>상품 <small>한 줄에 한 개</small><textarea id="prizesEdit" rows="3"></textarea></label>
+  <button id="save" class="full">명단·상품 저장</button>
+  <button id="spin" class="gold full">🎡 추첨 시작</button>
+  <button id="next" class="full">다음 회차</button>
+  <button id="reset" class="secondary full">전체 추첨 초기화</button>
+</section>
 <button type="button" id="wheelSound" aria-pressed="false">효과음 OFF</button>
 <div class="guild-art"><div class="crest">♛</div><span>CARPE DIEM</span><small>GUILD PROGRAM</small></div></aside>
 <div class="center" id="wheelStage" tabindex="-1">
@@ -60,13 +64,13 @@ body.race-shell #dogRaceFrame{height:100dvh!important;min-height:0!important;bor
     </div>
   </div>
   <div class="wheel-outcome" aria-live="polite" aria-atomic="true">
-    <h2 id="prize">🎁 전리품 추첨</h2>
+    <h2 id="prize" hidden></h2>
     <div id="winner" hidden>
       <span class="congrats">축하합니다!</span>
       <strong id="winnerName"></strong>
       <span id="wonPrize"></span>
     </div>
-    <p id="status" class="status">관리자 추첨 대기 중</p>
+    <p id="status" class="status">추첨 대기 중</p>
   </div>
 </div>
 <aside class="right">
@@ -87,4 +91,4 @@ body.race-shell #dogRaceFrame{height:100dvh!important;min-height:0!important;bor
 <div class="panel chat-panel"><h3>💬 길드 채팅 <small id="chatHint">실시간</small></h3><div id="chatMessages" class="chat-messages" aria-live="polite"></div><form id="chatForm" class="chat-form"><input id="chatInput" maxlength="250" placeholder="메시지를 입력하세요..." autocomplete="off" aria-label="채팅 메시지"><button class="gold" type="submit">전송</button></form><p id="chatError" class="chat-error" hidden></p></div></aside></div><section id="raceDashboard" class="race-page" hidden>
 <div class="race-board race-board-wide">
 <iframe id="dogRaceFrame" title="CARPE DIEM DOG RACE V0.8.1" loading="lazy" class="dog-race-frame" style="display:block;width:100%;height:calc(100dvh - 66px);border:1px solid #a98546;border-radius:10px;background:#101318" referrerpolicy="same-origin"></iframe>
-</div></section></section></main><footer>CARPE DIEM · GAME FESTIVAL</footer><script src="festival-effects.js?v=0800"></script><script type="module" src="app.js?v=0810-final"></script><script src="race.js?v=0810b" defer></script><script type="module" src="shell-ui-v0775.js?v=0775"></script></body></html>
+</div></section></section></main><footer>CARPE DIEM · GAME FESTIVAL</footer><script src="festival-effects.js?v=0800"></script><script type="module" src="app.js?v=0810-finish"></script><script src="race.js?v=0810b" defer></script><script type="module" src="shell-ui-v0775.js?v=0775"></script></body></html>

@@ -48,14 +48,15 @@ body:has(#room:not([hidden]) #wheelDashboard:not([hidden])) > footer {display:no
 #wheelDashboard .side:has(#controls:not([hidden])) .guild-art {display:none}
 #wheelSound {margin:0;background:var(--raised);border:1px solid var(--line);color:var(--soft);padding:9px}
 #wheelSound[aria-pressed=true] {color:var(--aqua)}
-#controls:not([hidden]) {display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:8px}
+#controls:not([hidden]) {display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:clamp(8px,1.2vh,14px) 8px}
 #controls :is(h3,label,#save,#spin) {grid-column:1/-1;margin:0}
-#controls label {font-size:13px;color:var(--soft)}
+#controls label {font-size:14px;font-weight:700;color:var(--paper)}
+#controls label small {float:right;color:var(--soft);font-size:12px;font-weight:400;line-height:20px}
 #controls textarea {
   display:block;
   width:100%;
-  height:clamp(62px,9vh,116px);
-  margin:4px 0 0;
+  height:clamp(78px,10vh,116px);
+  margin:6px 0 0;
   padding:6px 9px;
   resize:vertical;
   background:var(--night);
@@ -63,9 +64,14 @@ body:has(#room:not([hidden]) #wheelDashboard:not([hidden])) > footer {display:no
   color:var(--paper);
   font:14px/1.45 var(--font);
 }
-#controls button {margin:0;padding:9px 2px;font-size:13px}
-#controls #spin {font-size:17px;padding:11px}
-#controls #reset {color:#ffb6ab;font-size:12px}
+#controls button {margin:0;padding:9px 2px;font:700 13px var(--font);border-radius:8px}
+#controls #save {color:#e5dcff;border:1px solid #79669f;background:#382e57}
+#controls #spin {font-size:18px;padding:12px 0}
+#controls #spin:enabled {box-shadow:0 3px 15px #ffbd5338}
+#controls #next {color:var(--aqua);border:1px solid #377e80;background:#153340}
+#controls #reset {color:#ffb1ae;font-size:12px;border:1px solid #a35461;background:#371f31}
+#controls #reset:enabled:hover {background:#762f40;color:white}
+#controls button:enabled:hover {filter:brightness(1.15)}
 #drawHistory {width:min(90vw,480px);max-height:75dvh;color:var(--paper)}
 #drawHistory::backdrop {background:#05081ac9}
 #drawHistory form {display:flex;align-items:center;justify-content:space-between}
@@ -113,37 +119,54 @@ body:has(#room:not([hidden]) #wheelDashboard:not([hidden])) > footer {display:no
   display:grid;
   align-content:safe center;
   justify-items:center;
-  width:min(100%,560px);
+  width:min(100%,640px);
   height:100%;
-  gap:4px;
+  gap:2px;
+  line-height:1.2;
   overflow:auto;
 }
 .wheel-outcome:has(#winner:not([hidden])) {
+  align-self:end;
+  height:calc(100% - 3px);
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:12px;
+  padding:4px clamp(12px,1.4vw,24px);
   border:1px solid var(--gold);
   border-radius:12px;
-  background:linear-gradient(105deg,#4e3433,#332547 48%,#312b48);
-  box-shadow:0 0 22px #ffc25e20,inset 0 0 14px #faac3a16;
-  grid-template-columns:minmax(0,1fr) auto;
-  padding:6px 16px;
-  align-items:center;
+  background:
+    radial-gradient(ellipse at 45% -25%,#ffc46166,transparent 68%),
+    conic-gradient(from 160deg at 50% -65%,transparent 0deg,#ffe19b18 25deg,transparent 48deg),
+    linear-gradient(110deg,#50324a,#271e42 46%,#332941);
+  box-shadow:0 0 18px #ffba4a32,inset 0 0 0 3px #342438,inset 0 0 0 4px #ffd77b55;
+}
+.wheel-outcome:has(#winner:not([hidden]))::before {
+  content:"♛";
+  color:var(--gold);
+  font:clamp(32px,4.6vh,50px)/1 Georgia,serif;
+  text-shadow:0 0 18px #ffbc4fa8;
 }
 #winner:not([hidden]) {
   display:flex;
   flex-wrap:wrap;
   align-items:baseline;
   justify-content:center;
-  gap:3px 14px;
+  gap:2px 14px;
   min-width:0;
-  font-size:clamp(16px,1.16vw,22px);
-  color:var(--paper);
 }
-#winner .congrats {width:100%;font-size:14px;letter-spacing:.12em;color:var(--gold)}
-#winnerName {color:#ffe7a7;font-size:clamp(20px,1.55vw,30px);line-height:1.15}
-#wonPrize {font-weight:600}
+#winner .congrats {width:100%;font-size:14px;font-weight:700;letter-spacing:.12em;color:#ffdf9e}
+#winnerName {
+  color:#ffdf84;
+  font-size:clamp(28px,3.5vh,40px);
+  font-weight:900;
+  line-height:1.1;
+  text-shadow:0 2px 4px #190c23,0 0 16px #ffbb5555;
+}
+#wonPrize {color:#fff5e6;font-weight:800;font-size:clamp(19px,2.5vh,28px)}
 #wheelStage #winner:not([hidden]) + #status {
   color:var(--aqua);
   border-left:1px solid #c9adc566;
-  padding:5px 0 5px 16px;
+  padding:5px 0 5px 14px;
   font-weight:700;
   font-size:14px;
 }
@@ -233,13 +256,14 @@ body:has(#room:not([hidden]) #wheelDashboard:not([hidden])) > footer {display:no
   #wheelDashboard .guild-art {display:none}
   #wheelDashboard .side {overflow:visible}
   #wheelStage {grid-template-rows:auto min(85vw,560px) auto;gap:16px}
-  .wheel-outcome {min-height:64px;height:auto}
+  #wheelStage .wheel-outcome {min-height:64px;height:auto}
   #wheelStage #prize {max-height:none}
   #wheelDashboard .right {grid-template-rows:auto 220px 145px 365px}
   #wheelDashboard .right h3 {font-size:14px}
 }
 
 @media(max-width:550px){
-  .wheel-outcome:has(#winner:not([hidden])) {grid-template-columns:1fr;padding:10px}
+  .wheel-outcome:has(#winner:not([hidden])) {grid-template-columns:1fr;padding:10px;gap:5px}
+  .wheel-outcome:has(#winner:not([hidden]))::before {display:none}
   #wheelStage #winner:not([hidden]) + #status {border:0;padding:0}
 }
