@@ -41,11 +41,26 @@ export function summarizeEvent(data){
 export function csvCell(value){let s=String(value??'');if(/^[\s]*[=+@-]|^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 export function eventCsv(data){const {ranks,results}=summarizeEvent(data);return '\uFEFF'+[['종류','순위 또는 경기','닉네임 또는 우승 강아지','잔액 G 또는 정산 건수'],...ranks.map(p=>['참가자',p.rank,p.name,p.g]),...results.map(r=>['경기',r.race,NAMES[r.winner],r.count])].map(row=>row.map(csvCell).join(',')).join('\r\n')}
 
+// Format only committed round data. Older results may omit individual bets.
+export function roundHistoryText(round, uid, tracksBets) {
+ const title = `${round.race}경기 · ${NAMES[round.winner]} 우승`;
+ if (!uid) return title;
+ const bet = round.bets?.[uid];
+ if (!bet) {
+   const complete=tracksBets && round.count===Object.keys(round.bets||{}).length;
+   return title + (complete ? ' · 미베팅' : ' · 개인 기록 없음');
+ }
+ const fmt = value => value.toLocaleString('ko-KR');
+ const net = bet.gain - bet.amount;
+ const change = (net > 0 ? '+' : '') + fmt(net);
+ return `${title} · 내 선택 ${NAMES[bet.dog]} · 베팅 ${fmt(bet.amount)}G · 환급 ${fmt(bet.gain)}G · 순증감 ${change}G · 잔액 ${fmt(bet.balance)}G`;
+}
+
 // Read-only score summary. No reconstruction of unavailable past individual bets.
 export function finalScoreView(data,uid){
  const players=Object.entries(data.participants||{}).filter(([,p])=>p&&typeof p.name==='string'&&Number.isSafeInteger(p.g)&&p.g>=0).sort((a,b)=>b[1].g-a[1].g||a[0].localeCompare(b[0]));
  let rank=0,prev=null;
- const rows=players.map(([id,p],i)=>{if(i===0||p.g!==prev)rank=i+1;prev=p.g;return {id,name:p.name,g:p.g,rank,self:id===uid,delta:p.g-10000}});
+ const rows=players.map(([id,p],i)=>{if(i===0||p.g!==prev)rank=i+1;prev=p.g;return {id,name:p.name,g:p.g,rank,self:id===uid,delta:p.g-(data.event?.policy==='festival080'?100000:10000)}});
  const groups=Array.from(new Set(rows.filter(r=>r.rank<=3).map(r=>r.rank))).map(rank=>({rank,rows:rows.filter(r=>r.rank===rank)}));
  return {rows,groups,self:rows.find(r=>r.self)||null,rounds:new Set(summarizeEvent(data).results.map(r=>r.race)).size};
 }

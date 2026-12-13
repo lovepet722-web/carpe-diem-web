@@ -1,0 +1,45 @@
+body {background:radial-gradient(ellipse at top left,#282235,#11151c 60%);color:#f5eedf}
+.stadium-stand {height:clamp(62px,8vh,90px);border-color:#756247}
+.led {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:center;width:min(92%,660px);height:calc(100% - 6px);padding:3px 16px;color:#ffe2a0;background:radial-gradient(#57505d80 1px,transparent 1px) 0 0/4px 4px,linear-gradient(105deg,#211825,#091e2a,#211825);border:1px solid #e8bd70;border-radius:5px;box-shadow:0 0 13px #de9a463b}
+.led small {display:block;font-size:11px;font-weight:700;letter-spacing:.1em;color:#efd9a4}
+#ledTotal,.ceremonyTotal {display:block;font:bold clamp(24px,2.6vw,46px)/1.1 Georgia,serif;color:#ffe4a2;font-variant-numeric:tabular-nums}
+#ledGifts {max-height:3em;overflow:auto;color:#f4eafc;overflow-wrap:anywhere}
+#onlineNotice {display:block!important;font-size:13px}
+#joinEvent:not(:disabled){animation:join-glow 2.5s ease-in-out infinite alternate}
+@keyframes join-glow {to{box-shadow:0 0 12px #ffd681aa;background:#f7d390}}
+#sharedMiddle #awardNotice {max-height:none;font-size:14px;line-height:1.55}
+#sharedMiddle .rankrow,.wrap .chat,.v763laneRank {font-size:clamp(12px,.94vw,16px)}
+#sharedBet .v763dog strong,#sharedBet .v763dog small {font-size:clamp(10px,.85vw,14px)}
+#phase {font-size:clamp(15px,1.3vw,22px);color:#ffe09d}
+.track .lane.finish-winner {background:linear-gradient(90deg,#806640,#eac987)!important}
+.track .race-overlay.v770result span {font-size:clamp(20px,2vw,38px);color:#ffe6a6}
+.ceremony .wrap>section,.ceremony #sharedMiddle>:not(.awardPanel):not(#onlineLobby),.ceremony #onlineLobby>:not(details),.ceremony #onlineLobby details:has(#onlinePlayers),.ceremony:not(.race-parent-admin) #onlineLobby,.ceremony .awardPanel:has(#awardFinal)>:not(#awardFinal):not(#awardCSV):not(#awardStatus) {display:none!important}
+.ceremony #sharedMiddle {grid-column:1 / 3!important;grid-row:1!important;width:100%;display:flex;flex-direction:column}
+.ceremony #sharedMiddle>.awardPanel:has(#awardFinal){order:-1;padding:clamp(16px,3vw,54px)!important;background:radial-gradient(ellipse at top right,#41304a,transparent 55%),#191c24;border:1px solid #937747;overflow:auto}
+#awardFinal {position:relative;overflow:auto}
+#awardFinal h2 {font-size:clamp(22px,2.2vw,40px);color:#ffe1a4}
+.ceremonyTotal {margin:14px 0}
+#awardFinal .awardTable {font-size:clamp(12px,1vw,17px);margin:18px 0;width:100%}
+#awardFinal .awardTable td,#awardFinal .awardTable th{padding:8px 4px}
+#awardFinal .awardTable tr:nth-child(2),.myAward {color:#ffe39b;background:#3d322a}
+@media(min-width:900px) and (min-height:600px){.wrap{grid-template-columns:minmax(0,5.8fr) minmax(215px,2.25fr) minmax(185px,1.95fr)!important}#sharedBet button,#onlineLobby button {font-size:clamp(12px,.85vw,15px);padding:5px 8px}#sharedMiddle .panel{padding:10px!important}}
+@media(prefers-reduced-motion:reduce){#joinEvent:not(:disabled){animation:none}}
+
+#onlineNotice[hidden]{display:none!important}
+#sharedMiddle .rankrow{grid-template-columns:minmax(40px,auto) minmax(0,1fr) minmax(72px,auto)}
+#sharedMiddle .rankrow>:first-child{white-space:nowrap}
+.led {background-size:4px 4px,200% 100%;animation:led-light 14s ease-in-out infinite alternate}
+@keyframes led-light{to{background-position:0 0,100% 50%}}
+@media(prefers-reduced-motion:reduce){.led{animation:none}}
+
+#awardBudgetWarning{color:#ffca8a;border-left:3px solid #ee934e;padding-left:8px}
+.ceremony #v770time{display:none}
+.festivalPodium{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 12px}
+.festivalPodium>div{min-width:min(150px,100%);padding:12px 18px;border:1px solid #89724b;border-radius:6px;background:linear-gradient(120deg,#493c2d,#282731);color:#ffe7ad}
+.festivalPodium small{color:#f1c471}.festivalPodium strong{display:block;font-size:clamp(16px,1.5vw,28px);margin:4px 0}
+@media(min-width:900px) and (min-height:600px){.ceremony #sharedMiddle>.awardPanel:has(#awardFinal){flex:1 0 auto}}
+
+.personalHistory {margin:12px 0;border-top:1px solid #68583e;padding:10px 0;font-variant-numeric:tabular-nums}
+.personalHistory summary {color:#ffe0a4;cursor:pointer;font-weight:700}
+.personalHistory[open] summary {margin-bottom:8px}
+.personalHistory p {margin:5px 0;color:#d8d9e0}

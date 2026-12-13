@@ -176,4 +176,32 @@ test('archive views summarize manual delivery and list past events', () => {
   assert.equal(archive.archiveCsvRows(record).length, 5);
 });
 
+test('festival funds, legacy policy and exact integer allocation', () => {
+ const allocate=(total,balances)=>awards.allocate({base:total},Object.fromEntries(balances.map((g,i)=>['p'+i,{name:'name'+i,g}])),()=>0,awards.FESTIVAL);
+ assert.equal(awards.startingGold({}),10000);
+ assert.equal(awards.startingGold({policy:awards.FESTIVAL}),100000);
+ assert.throws(()=>allocate(3999,[0,1]));
+ assert.throws(()=>allocate(10000,[]));
+ assert.deepEqual(allocate(4001,[0,0]).rows.map(p=>p.points),[2001,2000]);
+ for(const balances of [[0,7,3],[Number.MAX_SAFE_INTEGER,1,0],Array(10).fill(100)]){
+  const final=allocate(500000,balances);
+  assert.equal(final.rows.reduce((s,p)=>s+p.points,0),500000);
+  assert.equal(final.baseTotal,balances.length*2000);
+  for(const p of final.rows){assert.equal(p.points,2000+p.sharePoints);if(!p.g)assert.equal(p.points,2000)}
+ }
+});
+
+test('personal history distinguishes missing legacy records and limits public gift fields', () => {
+ const settled={race:1,winner:0,count:1,bets:{a:{dog:0,amount:350,gain:1000,balance:100650}}};
+ assert.match(race.roundHistoryText(settled,'a',true),/순증감 \+650G/);
+ assert.match(race.roundHistoryText(settled,'b',true),/미베팅/);
+ assert.match(race.roundHistoryText({...settled,bets:null},'b',true),/개인 기록 없음/);
+ assert.match(race.roundHistoryText({...settled,bets:null},'b',false),/개인 기록 없음/);
+ const result={rows:[{uid:'a',name:'하늘',g:100650}],draws:Array.from({length:12},(_,i)=>({uid:'a',item:'상품'+i,qty:1,donor:'별'}))};
+ const gifts=archive.recentGiftWinners(result);
+ assert.equal(gifts.length,10);
+ assert.deepEqual(gifts[0],{name:'하늘',item:'상품11',qty:1});
+ assert.equal(gifts[9].item,'상품2');
+});
+
 console.log(`TOTAL ${passed} core test groups passed`);

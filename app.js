@@ -14,6 +14,7 @@ function wheelGuard(){return admin&&wheelReady&&wheelConnected&&clockReady&&!whe
 function setWheelBusy(v){wheelBusy=v;render()}
 function scheduleReveal(){clearTimeout(revealTimer);if(drawPending(state))revealTimer=setTimeout(()=>render(),Math.max(10,Number(state.draw.at)+SPIN_MS+REVEAL_MS-wheelNow()+20))}
 
+const wheelMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const SPIN_MS=11000;const REVEAL_MS=1100;const CODE='1001';const PRESENCE_TTL=90000;let presenceTimer=null;
 const enc=new TextEncoder();async function hashCode(s){const bytes=await crypto.subtle.digest('SHA-256',enc.encode('carpe-diem-entry-v1:'+s));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function join(isAdmin){try{$('loginStatus').textContent='접속 중...';let user;if(isAdmin){user=(await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value)).user;admin=(await get(ref(db,'admins/'+user.uid))).val()===true;if(!admin)throw Error('관리자 권한이 없습니다.')}else{const code=$('code').value.trim(),name=$('nickname').value.trim();if(!name||!code)throw Error('닉네임과 접속 코드를 입력해 주세요.');user=(await signInAnonymously(auth)).user;if(code!==CODE)throw Error('접속 코드가 올바르지 않습니다.');me=name;localStorage.setItem('carpe-wheel-name',name)}me=me||'바이나';$('login').hidden=true;$('room').hidden=false;$('profileName').textContent=me;$('profileRole').textContent=admin?'[관리자]':'[길드원]';$('controls').hidden=!admin;$('raceTab').hidden=false;window.carpeRaceAdmin=admin;window.carpeRaceIdentity={name:me,admin,uid:user.uid};window.dispatchEvent(new CustomEvent('carpe-race-permission',{detail:{admin}}));subscribe();subscribeChat();const myPresence=ref(db,base+'/webPresence/'+user.uid);await onDisconnect(myPresence).remove();await set(myPresence,{name:me,at:serverTimestamp()});
@@ -35,18 +36,41 @@ function render(){
  $('prize').textContent='🎁 '+(prizes[i]||'전리품 추첨');$('currentPrize').textContent=prizes[i]||'전리품 추첨';
  const recent=visibleResults.filter(r=>r&&wheelNow()-Number(r.at)<86400000&&wheelNow()-Number(r.at)>=SPIN_MS+REVEAL_MS).slice(-20);
  $('history').replaceChildren(...recent.map(r=>line('🏆 '+r.prize+' → '+r.winner)));
- if(!playing){if(hasDraw){angle=resultAngle(d);drawWheel(d.names,angle)}else{angle=0;drawWheel(names,angle)}
+ document.querySelector('.wheelWrap').classList.toggle('drawPending',pending);
+ if(!playing){if(hasDraw){angle=pending&&wheelMotion.matches?0:resultAngle(d);drawWheel(d.names,angle,pending?-1:d.winner_index)}else{angle=0;drawWheel(names,angle)}
  $('status').textContent=!wheelConnected?'연결 확인 중…':pending?'🎡 추첨 결과 확인 중...':results.length===prizes.length&&prizes.length?'🎉 모든 추첨 완료':!names.length?'추첨 가능한 참가자가 없습니다':hasDraw?'🎉 추첨 완료':'관리자 추첨 대기 중';
- $('winner').hidden=true;if(hasDraw&&!pending&&results.length){$('winner').hidden=false;$('winner').textContent='👑 '+results[results.length-1].winner+' 당첨!'}
+ $('winner').hidden=true;if(hasDraw&&!pending&&results.length){$('winner').hidden=false;$('winner').textContent='👑 '+results.at(-1).winner+' · '+results.at(-1).prize+' 당첨!';if(liveDrawId===d.id){liveDrawId=null;festivalCelebrate(document.querySelector('.wheelFrame'),'wheel-win:'+d.id);wheelChime()}}
  }else{$('status').textContent='🎡 추첨 진행 중...';$('winner').hidden=true}
  if(admin){const blocked=!wheelGuard();$('save').disabled=blocked;$('reset').disabled=blocked;$('spin').disabled=blocked||editDirty||!names.length||results.length!==i||i>=prizes.length;$('next').disabled=blocked||editDirty||results.length<=i||i+1>=prizes.length;$('namesEdit').disabled=blocked;$('prizesEdit').disabled=blocked;
  if(!editDirty){$('namesEdit').value=(state.names||[]).join('\n');$('prizesEdit').value=prizes.join('\n')}}
 }
 for(const id of ['namesEdit','prizesEdit'])$(id).addEventListener('input',()=>{editDirty=true;render()});
 function line(s){let div=document.createElement('div');div.className='item';div.textContent=s;return div}
-function drawWheel(names,a){const c=$('wheel'),ctx=c.getContext('2d'),cx=350,cy=350,r=295;ctx.clearRect(0,0,700,700);ctx.beginPath();ctx.arc(cx,cy,r+14,0,Math.PI*2);let rim=ctx.createRadialGradient(cx,cy,r-28,cx,cy,r+16);rim.addColorStop(0,'#544c3d');rim.addColorStop(.48,'#b6a27b');rim.addColorStop(.7,'#71634c');rim.addColorStop(1,'#a4916e');ctx.fillStyle=rim;ctx.fill();ctx.beginPath();ctx.arc(cx,cy,r+6,0,Math.PI*2);ctx.fillStyle='#30343b';ctx.fill();if(!names.length){ctx.fillStyle='#d6c7a7';ctx.font='bold 26px sans-serif';ctx.textAlign='center';ctx.fillText('참가자 등록 대기 중',cx,cy);return}const n=names.length,step=2*Math.PI/n;names.forEach((name,i)=>{let start=-Math.PI/2+a+i*step;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,start,start+step);ctx.closePath();let seg=ctx.createRadialGradient(cx,cy,40,cx,cy,r);seg.addColorStop(0,i%2?'#35424f':'#4d5b68');seg.addColorStop(.72,i%2?'#35424f':'#4d5b68');seg.addColorStop(1,i%2?'#35424f':'#4d5b68');ctx.fillStyle=seg;ctx.fill();ctx.strokeStyle='#77828b';ctx.lineWidth=1;ctx.stroke();ctx.save();ctx.translate(cx,cy);ctx.rotate(start+step/2);ctx.fillStyle='#f3f2ed';ctx.font='bold '+(n>24?13:n>12?17:22)+'px sans-serif';ctx.textAlign='right';ctx.fillText(String(name).slice(0,16),r-16,7,Math.max(75,r-50));ctx.restore()});ctx.beginPath();ctx.arc(cx,cy,30,0,2*Math.PI);let hub=ctx.createRadialGradient(cx-8,cy-12,3,cx,cy,34);hub.addColorStop(0,'#c6b694');hub.addColorStop(.5,'#9c8967');hub.addColorStop(1,'#675b49');ctx.fillStyle=hub;ctx.fill();ctx.strokeStyle='#b6a27b';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#24282d';ctx.font='bold 12px Georgia';ctx.textAlign='center';ctx.fillText('CARPE',cx,cy-3);ctx.fillText('DIEM',cx,cy+11)}
-function animate(d){const names=d.names||[];if(!names.length)return;playing=true;$('winner').hidden=true;$('status').textContent='🎡 추첨 진행 중...';const n=names.length,wi=Number(d.winner_index||0);const start=0,target=resultAngle(d),delta=((target-start)%(2*Math.PI)+2*Math.PI)%(2*Math.PI),total=4*Math.PI+delta;
- function tick(){if(state.draw?.id!==d.id)return;const t=Math.min(1,Math.max(0,(wheelNow()-Number(d.at))/SPIN_MS));const ease=1-Math.pow(1-t,2.3);angle=start+total*ease;drawWheel(names,angle);if(t<1)requestAnimationFrame(tick);else{playing=false;render();scheduleReveal()}}requestAnimationFrame(tick)
+function drawWheel(names,a,highlight=-1){const c=$('wheel'),ctx=c.getContext('2d'),cx=350,cy=350,r=295;ctx.clearRect(0,0,700,700);ctx.beginPath();ctx.arc(cx,cy,r+14,0,Math.PI*2);let rim=ctx.createRadialGradient(cx,cy,r-28,cx,cy,r+16);rim.addColorStop(0,'#544c3d');rim.addColorStop(.48,'#b6a27b');rim.addColorStop(.7,'#71634c');rim.addColorStop(1,'#a4916e');ctx.fillStyle=rim;ctx.fill();ctx.beginPath();ctx.arc(cx,cy,r+6,0,Math.PI*2);ctx.fillStyle='#30343b';ctx.fill();if(!names.length){ctx.fillStyle='#d6c7a7';ctx.font='bold 26px sans-serif';ctx.textAlign='center';ctx.fillText('참가자 등록 대기 중',cx,cy);return}const n=names.length,step=2*Math.PI/n;names.forEach((name,i)=>{let start=-Math.PI/2+a+i*step;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,start,start+step);ctx.closePath();let seg=ctx.createRadialGradient(cx,cy,40,cx,cy,r);seg.addColorStop(0,i%2?'#35424f':'#4d5b68');seg.addColorStop(.72,i%2?'#35424f':'#4d5b68');seg.addColorStop(1,i%2?'#35424f':'#4d5b68');ctx.fillStyle=i===highlight?'#9b732c':seg;ctx.fill();ctx.strokeStyle='#77828b';ctx.lineWidth=1;ctx.stroke();ctx.save();ctx.translate(cx,cy);ctx.rotate(start+step/2);ctx.fillStyle='#f3f2ed';ctx.font='bold '+(n>24?13:n>12?17:22)+'px sans-serif';ctx.textAlign='right';ctx.fillText(String(name).slice(0,16),r-16,7,Math.max(75,r-50));ctx.restore()});ctx.beginPath();ctx.arc(cx,cy,30,0,2*Math.PI);let hub=ctx.createRadialGradient(cx-8,cy-12,3,cx,cy,34);hub.addColorStop(0,'#c6b694');hub.addColorStop(.5,'#9c8967');hub.addColorStop(1,'#675b49');ctx.fillStyle=hub;ctx.fill();ctx.strokeStyle='#b6a27b';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#24282d';ctx.font='bold 12px Georgia';ctx.textAlign='center';ctx.fillText('CARPE',cx,cy-3);ctx.fillText('DIEM',cx,cy+11)}
+let liveDrawId=null;
+function animate(d){
+ const names=d.names||[];
+ if(!names.length)return;
+ liveDrawId=d.id;
+ playing=true;
+ $('winner').hidden=true;
+ $('status').textContent='🎡 추첨 진행 중...';
+ const turn=2*Math.PI;
+ const total=2*turn+(resultAngle(d)%turn+turn)%turn;
+ const pointer=document.querySelector('.pointer');
+ let lastAngle;
+ function tick(){
+   if(state.draw?.id!==d.id)return;
+   const t=Math.min(1,Math.max(0,(wheelNow()-Number(d.at))/SPIN_MS));
+   angle=wheelMotion.matches?0:total*(1-Math.pow(1-t,2.3));
+   pointer.style.rotate=t<1&&!wheelMotion.matches?Math.sin(angle*names.length)*12+'deg':'';
+   if(angle!==lastAngle){drawWheel(names,angle);lastAngle=angle}
+   if(t<1){requestAnimationFrame(tick);return}
+   playing=false;
+   render();
+   scheduleReveal();
+ }
+ requestAnimationFrame(tick);
 }
 // The transaction is the source of truth, including concurrent administrator actions.
 async function wheelAction(fn){if(!wheelGuard())return;setWheelBusy(true);try{const tx=await runTransaction(wheelRef,old=>{if(!canChange(old))return;return fn(old)},{applyLocally:false});if(!tx.committed)alert('다른 관리자가 변경했거나 추첨이 진행 중입니다. 현재 상태를 확인해 주세요.');return tx.committed}catch(e){alert('추첨 작업 실패: '+e.message);return false}finally{setWheelBusy(false)}}
@@ -83,3 +107,21 @@ $('chatForm').addEventListener('submit',async e=>{
  try{await set(push(chatRef),{uid:auth.currentUser.uid,name:me,text:msg,at:serverTimestamp()});input.value='';$('chatError').hidden=true}
  catch(err){showChatError('전송 실패: '+err.message)}
 });
+
+let wheelAudio;
+$('wheelSound').onclick=async()=>{
+ try{
+   wheelAudio??=new AudioContext();
+   if($('wheelSound').getAttribute('aria-pressed')==='true')await wheelAudio.suspend();else await wheelAudio.resume();
+   const enabled=wheelAudio.state==='running';
+   $('wheelSound').setAttribute('aria-pressed',String(enabled));$('wheelSound').textContent=enabled?'효과음 ON':'효과음 OFF';
+ }catch{$('wheelSound').textContent='효과음 사용 불가'}
+};
+function wheelChime(){
+ if(wheelAudio?.state!=='running')return;
+ for(const [i,hz] of [523,659,784].entries()){
+  const note=wheelAudio.createOscillator(),gain=wheelAudio.createGain(),at=wheelAudio.currentTime+i*.1;
+  note.frequency.value=hz;gain.gain.setValueAtTime(.035,at);gain.gain.exponentialRampToValueAtTime(.001,at+.2);
+  note.connect(gain);gain.connect(wheelAudio.destination);note.start(at);note.stop(at+.2);note.onended=()=>gain.disconnect();
+ }
+}

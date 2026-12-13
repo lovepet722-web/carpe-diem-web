@@ -54,20 +54,22 @@ check('six greyhound sprite sheets exist and use the expected 4x6 frame geometry
   assert.match(html, /Math\.floor\(f\/4\)\*170/);
 });
 
-check('Firebase rules V0780 preserve existing app sections and match 30s/25s timing', () => {
-  const parsed = JSON.parse(readFileSync(join(root, 'FIREBASE_RULES_V0780.json'), 'utf8'));
+check('Firebase rules V0800 preserve unrelated app sections and match 30s/25s timing', () => {
+  const parsed = JSON.parse(readFileSync(join(root, 'FIREBASE_RULES_V0800.json'), 'utf8'));
   const baselineParsed = JSON.parse(readFileSync(join(root, 'FIREBASE_RULES_V0778.json'), 'utf8'));
   const rules = parsed.rules ?? parsed;
   const baseline = baselineParsed.rules ?? baselineParsed;
   const raceRules = rules.dogRaceV071;
   assert.deepEqual(Object.keys(rules).sort(), Object.keys(baseline).sort());
-  for (const key of ['rooms', 'settings', 'grand_prix_v1', 'webWheel', 'admins', 'dogRaceAwardsV1']) assert.deepEqual(rules[key], baseline[key]);
+  for (const key of ['rooms', 'settings', 'grand_prix_v1', 'webWheel', 'admins']) assert.deepEqual(rules[key], baseline[key]);
   const stripExpectedRuleChanges = value => {
     const copy = structuredClone(value);
+    for(const key of ['event','lastFinal','recentGifts','participantCount','participants'])delete copy[key];
+    delete copy.roundClock['.write'];
     delete copy.roundClock['.validate'];
     delete copy.racePreview['.validate'];
     delete copy.racePreview.order;
-    delete copy.roundResults['$round']['.validate'];
+    delete copy.roundResults['$round']['.validate'];delete copy.roundResults['$round'].bets;
     return copy;
   };
   assert.deepEqual(stripExpectedRuleChanges(raceRules), stripExpectedRuleChanges(baseline.dogRaceV071));
@@ -109,10 +111,10 @@ check('current release cache keys and version labels agree', () => {
   const shell = readFileSync(join(root, 'index.html'), 'utf8');
   const race = readFileSync(join(root, 'race.js'), 'utf8');
   const page = readFileSync(join(root, 'dograce/index.html'), 'utf8');
-  assert.match(shell, /DOG RACE V0\.7\.8\.1/);
-  assert.match(race, /dograce\/index\.html\?v=0781/);
-  assert.match(page, /V0\.7\.8\.1/);
-  assert.match(page, /dograce-v076\.js\?v=0781/);
+  assert.match(shell, /DOG RACE V0\.8\.0/);
+  assert.match(race, /dograce\/index\.html\?v=0800/);
+  assert.match(page, /V0\.8\.0/);
+  assert.match(page, /dograce-v076\.js\?v=0800/);
 });
 
 check('verified parent admin role and UID propagate to all race modules', () => {
@@ -134,7 +136,7 @@ check('verified parent admin role and UID propagate to all race modules', () => 
 
 // Parse every active app module and every inline script without executing Firebase/network code.
 const sourceFiles = [
-  'app.js', 'race.js', 'shell-ui-v0775.js', 'dograce-admin-core.js',
+  'festival-effects.js', 'app.js', 'race.js', 'shell-ui-v0775.js', 'dograce-admin-core.js',
   'dograce-archive-core.js', 'dograce-audio-v0771.js', 'dograce-awards-core.js',
   'dograce-awards.js', 'dograce-online.js', 'dograce-race-sync.js', 'dograce-v075.js',
   'dograce-v076-core.js', 'dograce-v076.js', 'dograce/race-motion-v0762.js',
