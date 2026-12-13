@@ -99,7 +99,7 @@ body {background:radial-gradient(ellipse at top left,#282235,#11151c 60%);color:
 .race-view #sharedMiddle {gap:8px}
 .race-view #awardNotice {order:-4;background:#26243b;border:1px solid #72618a;border-radius:var(--radius);padding:9px 12px}
 #awardNotice summary {font-size:14px;color:#eee4ff}
-#awardNotice .systemNoticeBody {font-size:12px;line-height:1.5;border-color:#5b516c}
+#awardNotice details {font-size:13px;line-height:1.55}
 .ruleMetrics {display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:2px 0 6px}
 .ruleMetrics>div {background:#17192f;padding:4px 7px;border-radius:5px}
 .ruleMetrics small,.ruleMetrics strong {display:block}
@@ -113,11 +113,11 @@ body {background:radial-gradient(ellipse at top left,#282235,#11151c 60%);color:
 #onlineLobby #onlineCountSummary>div {font-size:11px;background:#10182c;border:1px solid #34405c;border-radius:6px;padding:4px}
 #onlineLobby #onlineCountSummary strong {font-size:19px;color:var(--aqua);margin-right:3px}
 #onlineLobby .compact-details>summary {color:#d7d7e8}
-#sharedRanks #v76ranks {max-height:256px!important}
+#sharedRanks #v76ranks {max-height:clamp(256px,calc(100vh - 580px),460px)!important}
 #sharedRanks #v76ranks .rankrow {min-height:32px!important;line-height:21px}
-#v76ranks [data-rank="1"]{--medal:#ffdc83}#v76ranks [data-rank="2"]{--medal:#c8d6ee}#v76ranks [data-rank="3"]{--medal:#ffb98c}
+#v76ranks [data-rank="1"]{--medalIcon:"🥇";--medal:#ffdc83}#v76ranks [data-rank="2"]{--medalIcon:"🥈";--medal:#c8d6ee}#v76ranks [data-rank="3"]{--medalIcon:"🥉";--medal:#ffb98c}
 #v76ranks .rankrow:is([data-rank="1"],[data-rank="2"],[data-rank="3"])>span:first-child {color:var(--medal);font-weight:800}
-#v76ranks .rankrow:is([data-rank="1"],[data-rank="2"],[data-rank="3"])>span:first-child:before {content:"◆";font-size:9px;margin-right:3px}
+#v76ranks .rankrow:is([data-rank="1"],[data-rank="2"],[data-rank="3"])>span:first-child:before {content:var(--medalIcon);font-size:14px;margin-right:3px}
 #sharedHistory #v76history .history-row {height:auto;white-space:normal;line-height:1.4}
 .race-view .side .panel:has(#chat){background:linear-gradient(165deg,#21233e,#111728 70%)}
 .race-view #chat {background:#0c1224;border:1px solid #2e3855;border-radius:9px;padding:8px;font-size:clamp(13px,.95vw,17px)}
@@ -152,9 +152,18 @@ body {background:radial-gradient(ellipse at top left,#282235,#11151c 60%);color:
 .race-view #sharedMiddle #onlineLobby .row h2 {display:block!important;font-size:16px}
 #onlineLobby #onlineStatus {margin-left:auto}
 .race-view #onlineLobby .row:has(#onlineStatus) {margin-bottom:5px}
-#sharedRanks .rankrow:is([data-rank="1"],[data-rank="2"],[data-rank="3"])>span:first-child:before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--medal);box-shadow:0 1px 0 1px #191628,inset 0 0 0 1px #ffffff55}
 .race-view #sharedMiddle #onlinePlayers .rankrow {font-size:14px}
 .race-view #awardNotice {position:sticky;top:0;z-index:3}
 .race-view #awardNotice:has(details[open]) {max-height:40vh;overflow:auto}
 .race-view .track>.lane.finish-winner {background:radial-gradient(ellipse at 88% 50%,#b99855,#4d4f62 44%,#28364b)!important}
 @media(max-height:800px){.race-view #sharedMiddle #onlineLobby .row h2{font-size:14px}#onlineLobby #joinEvent{min-height:35px}}
+.race-view #awardNotice h2 {font-size:16px;margin:0 0 5px;color:var(--gold)}
+#awardNotice .ruleMetrics strong {font-size:clamp(15px,1.1vw,19px);white-space:nowrap}
+#awardNotice .ruleMetrics small {color:var(--soft);line-height:1.35}
+#sharedRanks #v76ranks .rankrow span:not(:first-child) {font-weight:700}
+#sharedRanks #v76ranks .rankrow span:last-child {color:var(--gold);font-variant-numeric:tabular-nums}
+#raceTrackPanel .row:has(#raceClock:empty) {display:none}
+@media(max-height:800px){
+ .race-view #awardNotice {padding:6px 8px;margin:0}
+ #awardNotice .ruleMetrics>div {padding:2px 4px}
+}

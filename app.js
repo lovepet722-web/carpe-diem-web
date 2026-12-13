@@ -23,54 +23,82 @@ presenceTimer=setInterval(()=>set(myPresence,{name:me,at:serverTimestamp()}).cat
 onValue(ref(db,base+'/webPresence'),snap=>{const now=Date.now();const entries=Object.entries(snap.val()||{});const active=entries.filter(([uid,v])=>v&&typeof v.at==='number'&&v.at>now-PRESENCE_TTL&&v.at<now+15000);$('online').textContent='🟢 접속 '+active.length+'명';/* 접속 목록 읽기에서 타인 presence 자동 삭제 금지: 권한 오류 반복 방지 */},err=>{$('online').textContent='접속자 조회 오류'});}catch(e){$('loginStatus').textContent=e.message}}
 $('nickname').value=localStorage.getItem('carpe-wheel-name')||'';$('enter').onclick=()=>join(false);$('adminLogin').onclick=()=>join(true);
 function subscribe(){
- onValue(ref(db,'.info/serverTimeOffset'),snap=>{serverOffset=Number(snap.val())||0;clockReady=true;if(wheelReady){render();scheduleReveal()}});
- onValue(ref(db,'.info/connected'),snap=>{wheelConnected=snap.val()===true;if(wheelReady)render()});
- onValue(wheelRef,snap=>{state=snap.val()||{};wheelReady=true;const d=state.draw||{};if(d.id&&d.id!==animId&&wheelNow()-Number(d.at)<SPIN_MS&&Array.isArray(d.names)&&d.names.length){animId=d.id;animate(d)}else if(playing&&d.id!==animId){playing=false;animId=''}render();scheduleReveal()},err=>{wheelReady=false;render();$('status').textContent='Firebase 읽기 오류: '+err.message})
+ onValue(ref(db,'.info/serverTimeOffset'),snap=>{serverOffset=Number(snap.val())||0;clockReady=true;if(wheelReady)syncDraw()});
+ onValue(ref(db,'.info/connected'),snap=>{wheelConnected=snap.val()===true;if(wheelReady&&clockReady)render()});
+ onValue(wheelRef,snap=>{state=snap.val()||{};wheelReady=true;if(clockReady)syncDraw()},err=>{wheelReady=false;render();$('status').textContent='Firebase 읽기 오류: '+err.message})
 }
 function eligibleNames(s=state){const excluded=new Set((s.winnerHistory||[]).map(nameKey));const seen=new Set();return (s.names||[]).filter(n=>{const k=nameKey(n);if(!k||excluded.has(k)||seen.has(k))return false;seen.add(k);return true})}
 function render(){
- const d=state.draw||{}, pending=drawPending(state), hasDraw=!!d.id&&Array.isArray(d.names)&&d.names.length>0;
+ const d=state.draw||{}, pending=playing, hasDraw=!!d.id&&Array.isArray(d.names)&&d.names.length>0;
  const names=eligibleNames(), shownNames=pending&&hasDraw?d.names:names, prizes=state.prizes||[],results=state.results||[],i=Number(state.index||0), visibleResults=pending?results.slice(0,-1):results;
  $('ncount').textContent=shownNames.length;$('names').replaceChildren(...shownNames.map((n,j)=>line((j+1)+'. '+n)));
  $('prizes').replaceChildren(...prizes.map((p,j)=>line((j+1)+'. '+p+(j<visibleResults.length?' ✓ 완료':j===i?' ● 현재':''))));
- $('prize').textContent='🎁 '+(prizes[i]||'전리품 추첨');$('currentPrize').textContent=prizes[i]||'전리품 추첨';
- const recent=visibleResults.filter(r=>r&&wheelNow()-Number(r.at)<86400000&&wheelNow()-Number(r.at)>=SPIN_MS+REVEAL_MS).slice(-20);
- $('history').replaceChildren(...recent.map(r=>line('🏆 '+r.prize+' → '+r.winner)));
+ $('prize').textContent='🎁 '+(prizes[i]||'전리품 추첨');$('prizeCount').textContent=prizes.length+'개';
+ const recent=visibleResults.filter(r=>r&&wheelNow()-Number(r.at)<86400000).slice(-20);
+ const resultLine=r=>line(r.prize+' → '+r.winner);
+ $('history').replaceChildren(...recent.reverse().map(resultLine));
+ $('allDraws').replaceChildren(...visibleResults.slice().reverse().map(resultLine));
  document.querySelector('.wheelWrap').classList.toggle('drawPending',pending);
- if(!playing){if(hasDraw){angle=pending&&wheelMotion.matches?0:resultAngle(d);drawWheel(d.names,angle,pending?-1:d.winner_index)}else{angle=0;drawWheel(names,angle)}
+ if(!playing){if(hasDraw){angle=resultAngle(d);drawWheel(d.names,angle,d.winner_index)}else{angle=0;drawWheel(names,angle)}
  $('status').textContent=!wheelConnected?'연결 확인 중…':pending?'🎡 추첨 결과 확인 중...':results.length===prizes.length&&prizes.length?'🎉 모든 추첨 완료':!names.length?'추첨 가능한 참가자가 없습니다':hasDraw?'🎉 추첨 완료':'관리자 추첨 대기 중';
- $('winner').hidden=true;if(hasDraw&&!pending&&results.length){$('winner').hidden=false;$('winner').textContent='👑 '+results.at(-1).winner+' · '+results.at(-1).prize+' 당첨!';if(liveDrawId===d.id){liveDrawId=null;festivalCelebrate(document.querySelector('.wheelFrame'),'wheel-win:'+d.id);wheelChime()}}
+ $('winner').hidden=true;if(hasDraw&&!pending&&results.length){$('winner').hidden=false;$('winner').textContent='👑 '+results.at(-1).winner+' 당첨!';if(liveDrawId===d.id){liveDrawId=null;festivalCelebrate(document.querySelector('.wheelFrame'),'wheel-win:'+d.id);wheelChime()}}
  }else{$('status').textContent='🎡 추첨 진행 중...';$('winner').hidden=true}
  if(admin){const blocked=!wheelGuard();$('save').disabled=blocked;$('reset').disabled=blocked;$('spin').disabled=blocked||editDirty||!names.length||results.length!==i||i>=prizes.length;$('next').disabled=blocked||editDirty||results.length<=i||i+1>=prizes.length;$('namesEdit').disabled=blocked;$('prizesEdit').disabled=blocked;
  if(!editDirty){$('namesEdit').value=(state.names||[]).join('\n');$('prizesEdit').value=prizes.join('\n')}}
 }
 for(const id of ['namesEdit','prizesEdit'])$(id).addEventListener('input',()=>{editDirty=true;render()});
+$('showHistory').onclick=()=>$('drawHistory').showModal();
 function line(s){let div=document.createElement('div');div.className='item';div.textContent=s;return div}
 function drawWheel(names,a,highlight=-1){const c=$('wheel'),ctx=c.getContext('2d'),cx=350,cy=350,r=295;ctx.clearRect(0,0,700,700);ctx.beginPath();ctx.arc(cx,cy,r+14,0,Math.PI*2);let rim=ctx.createRadialGradient(cx,cy,r-28,cx,cy,r+16);rim.addColorStop(0,'#544c3d');rim.addColorStop(.48,'#b6a27b');rim.addColorStop(.7,'#71634c');rim.addColorStop(1,'#a4916e');ctx.fillStyle=rim;ctx.fill();ctx.beginPath();ctx.arc(cx,cy,r+6,0,Math.PI*2);ctx.fillStyle='#30343b';ctx.fill();if(!names.length){ctx.fillStyle='#d6c7a7';ctx.font='bold 26px sans-serif';ctx.textAlign='center';ctx.fillText('참가자 등록 대기 중',cx,cy);return}const n=names.length,step=2*Math.PI/n;names.forEach((name,i)=>{let start=-Math.PI/2+a+i*step;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,start,start+step);ctx.closePath();let seg=ctx.createRadialGradient(cx,cy,40,cx,cy,r);const colors=['#554775','#32556f','#3b6262','#593c61','#393e65','#46506f'];seg.addColorStop(0,i===highlight?'#84532e':'#24233b');seg.addColorStop(.76,i===highlight?'#c28538':colors[i%colors.length]);seg.addColorStop(1,i===highlight?'#e6bd68':'#31354d');ctx.fillStyle=seg;ctx.fill();ctx.strokeStyle='#77828b';ctx.lineWidth=1;ctx.stroke();ctx.save();ctx.translate(cx,cy);ctx.rotate(start+step/2);ctx.fillStyle='#f3f2ed';ctx.font='bold '+(n>24?13:n>12?17:22)+'px sans-serif';ctx.textAlign='right';ctx.fillText(String(name).slice(0,16),r-16,7,Math.max(75,r-50));ctx.restore()});ctx.beginPath();ctx.arc(cx,cy,30,0,2*Math.PI);let hub=ctx.createRadialGradient(cx-8,cy-12,3,cx,cy,34);hub.addColorStop(0,'#c6b694');hub.addColorStop(.5,'#9c8967');hub.addColorStop(1,'#675b49');ctx.fillStyle=hub;ctx.fill();ctx.strokeStyle='#b6a27b';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#24282d';ctx.font='bold 12px Georgia';ctx.textAlign='center';ctx.fillText('CARPE',cx,cy-3);ctx.fillText('DIEM',cx,cy+11)}
 let liveDrawId=null;
+let spinFrame=null;
+const pointer=document.querySelector('.pointer');
+
+function stopSpin(){
+ if(spinFrame!==null)cancelAnimationFrame(spinFrame);
+ spinFrame=null;
+ playing=false;
+ pointer.style.rotate='';
+}
+
+function syncDraw(){
+ const draw=state.draw;
+ const id=draw?.id||'';
+ if(id!==animId){
+   stopSpin();
+   liveDrawId=null;
+   animId='';
+   if(clockReady&&id&&Array.isArray(draw.names)&&draw.names.length){
+     animId=id;
+     if(wheelNow()-Number(draw.at)<SPIN_MS&&!wheelMotion.matches)animate(draw);
+   }
+ }
+ if(playing&&(wheelMotion.matches||wheelNow()-Number(draw.at)>=SPIN_MS))stopSpin();
+ render();
+ scheduleReveal();
+}
+wheelMotion.addEventListener('change',()=>{if(wheelReady)syncDraw()});
+
 function animate(d){
- const names=d.names||[];
- if(!names.length)return;
  liveDrawId=d.id;
  playing=true;
- $('winner').hidden=true;
- $('status').textContent='🎡 추첨 진행 중...';
  const turn=2*Math.PI;
- const total=2*turn+(resultAngle(d)%turn+turn)%turn;
- const pointer=document.querySelector('.pointer');
- let lastAngle;
+ const total=6*turn+(resultAngle(d)%turn+turn)%turn;
  function tick(){
-   if(state.draw?.id!==d.id)return;
-   const t=Math.min(1,Math.max(0,(wheelNow()-Number(d.at))/SPIN_MS));
-   angle=wheelMotion.matches?0:total*(1-Math.pow(1-t,2.3));
-   pointer.style.rotate=t<1&&!wheelMotion.matches?Math.sin(angle*names.length)*12+'deg':'';
-   if(angle!==lastAngle){drawWheel(names,angle);lastAngle=angle}
-   if(t<1){requestAnimationFrame(tick);return}
-   playing=false;
-   render();
-   scheduleReveal();
+   if(!playing||state.draw?.id!==d.id)return;
+   const t=Math.max(0,(wheelNow()-Number(d.at))/SPIN_MS);
+   if(t>=1||wheelMotion.matches){
+     stopSpin();
+     render();
+     scheduleReveal();
+     return;
+   }
+   angle=total*(1-Math.pow(1-t,2.3));
+   pointer.style.rotate=Math.sin(angle*d.names.length)*12*(1-t)+'deg';
+   drawWheel(d.names,angle);
+   spinFrame=requestAnimationFrame(tick);
  }
- requestAnimationFrame(tick);
+ tick();
 }
 // The transaction is the source of truth, including concurrent administrator actions.
 async function wheelAction(fn){if(!wheelGuard())return;setWheelBusy(true);try{const tx=await runTransaction(wheelRef,old=>{if(!canChange(old))return;return fn(old)},{applyLocally:false});if(!tx.committed)alert('다른 관리자가 변경했거나 추첨이 진행 중입니다. 현재 상태를 확인해 주세요.');return tx.committed}catch(e){alert('추첨 작업 실패: '+e.message);return false}finally{setWheelBusy(false)}}

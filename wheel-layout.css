@@ -1,0 +1,159 @@
+/* The header occupies its own row. Only the wheel room uses this viewport grid. */
+body:has(#room:not([hidden]) #wheelDashboard:not([hidden])) {
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+  height:100dvh;
+}
+body:has(#room:not([hidden]) #wheelDashboard:not([hidden])) > main {
+  width:100%;
+  max-width:none;
+  min-height:0;
+  margin:0;
+  padding:clamp(10px,1vw,18px);
+}
+body:has(#room:not([hidden]) #wheelDashboard:not([hidden])) > footer {display:none}
+#room:has(#wheelDashboard:not([hidden])) {height:100%}
+#wheelDashboard {
+  --gap:clamp(9px,1vw,16px);
+  height:100%;
+  grid-template-columns:clamp(220px,16vw,300px) minmax(0,1fr) clamp(365px,29vw,550px);
+  grid-template-rows:minmax(0,1fr);
+  align-items:stretch;
+  gap:var(--gap);
+}
+#wheelDashboard :is(.side,.right,.center,.two-lists,.panel) {min-width:0;min-height:0}
+#wheelDashboard .panel {padding:clamp(10px,1.2vh,16px)}
+#wheelDashboard h3 {
+  color:var(--gold);
+  font-size:16px;
+  margin:0 0 8px;
+  padding:0 0 7px;
+  border-bottom:1px solid var(--line);
+}
+#wheelDashboard .side {display:flex;gap:var(--gap);overflow:auto}
+#wheelDashboard .side > :not(.guild-art) {flex:none}
+#wheelDashboard .profile {overflow-wrap:anywhere}
+#wheelDashboard .avatar {flex:none;width:42px;height:42px;font-size:24px}
+#wheelDashboard .side-menu {display:grid;gap:6px}
+#wheelDashboard .menu-item {
+  display:block;
+  margin:0;
+  padding:11px;
+  text-align:left;
+  font:700 15px var(--font);
+  text-decoration:none;
+}
+#wheelDashboard .menu-item:not(.selected) {background:var(--panel);border-color:var(--line);color:var(--soft)}
+#wheelDashboard .menu-item:hover {border-color:var(--gold);color:var(--gold)}
+#wheelDashboard .guild-art {flex:1;margin:0;min-height:0;overflow:hidden}
+#wheelDashboard .side:has(#controls:not([hidden])) .guild-art {display:none}
+#wheelSound {margin:0;background:var(--raised);border:1px solid var(--line);color:var(--soft);padding:9px}
+#wheelSound[aria-pressed=true] {color:var(--aqua)}
+#controls:not([hidden]) {display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:8px}
+#controls :is(h3,label,#save,#spin) {grid-column:1/-1;margin:0}
+#controls label {font-size:13px;color:var(--soft)}
+#controls textarea {
+  display:block;
+  width:100%;
+  height:clamp(62px,9vh,116px);
+  margin:4px 0 0;
+  padding:6px 9px;
+  resize:vertical;
+  background:var(--night);
+  border:1px solid var(--line);
+  color:var(--paper);
+  font:14px/1.45 var(--font);
+}
+#controls button {margin:0;padding:9px 2px;font-size:13px}
+#controls #spin {font-size:17px;padding:11px}
+#controls #reset {color:#ffb6ab;font-size:12px}
+#drawHistory {width:min(90vw,480px);max-height:75dvh;color:var(--paper)}
+#drawHistory::backdrop {background:#05081ac9}
+#drawHistory form {display:flex;align-items:center;justify-content:space-between}
+#drawHistory h2 {margin:0;font-size:21px;color:var(--gold)}
+#allDraws:empty::after,#history:empty::after {content:"당첨 기록이 없습니다.";font-size:14px;color:var(--soft)}
+
+/* The square fits the space between the result and the current prize. */
+#wheelStage {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:clamp(14px,2vh,28px) 16px;
+  gap:8px;
+  border:1px solid #78608d;
+  overflow-wrap:anywhere;
+}
+#wheelStage .heading {padding:0}
+#wheelStage h1 {margin:0;font-size:clamp(24px,3.4vh,38px)}
+#wheelStage .winner:not([hidden]) {
+  margin:0;
+  padding:6px 22px;
+  font-size:clamp(19px,2.7vh,30px);
+  max-height:12vh;
+  overflow:auto;
+}
+.wheel-space {
+  width:100%;
+  flex:1;
+  min-height:0;
+  container-type:size;
+  display:grid;
+  place-items:center;
+}
+#wheelStage .wheelFrame {
+  width:min(100cqw,100cqh);
+  max-width:none;
+  aspect-ratio:1;
+  margin:0;
+}
+#wheelStage .pointer {
+  top:0;
+  width:7%;
+  height:11%;
+  transform:none;
+  left:46.5%;
+  transform-origin:center 15%;
+  background:linear-gradient(90deg,#db842e,#fff4b2 42%,#edab47);
+  clip-path:polygon(50% 100%,0 20%,18% 0,82% 0,100% 20%);
+}
+#wheelStage #prize {font-size:clamp(19px,2.4vh,28px);margin:0;max-width:100%;max-height:10vh;overflow:auto}
+#wheelStage #status {margin:0;color:var(--soft);font-size:15px}
+#wheelStage:has(.drawPending) #status {color:var(--aqua)}
+
+/* Keep the input outside the scrolling message list. */
+#wheelDashboard .right {
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) minmax(0,.58fr) minmax(0,1.48fr);
+  gap:var(--gap);
+}
+#wheelDashboard .draw-summary {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#wheelDashboard .draw-summary h3 {border:0;padding:0;margin:0}
+.draw-summary .field-row {align-items:center;gap:7px;border:0;padding:0;font-size:14px}
+.draw-summary strong,.draw-summary #ncount {font-size:19px;color:var(--aqua)}
+#wheelDashboard .two-lists {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:var(--gap)}
+#wheelDashboard :is(.two-lists .panel,.history-panel,.chat-panel) {display:flex;flex-direction:column;height:auto;max-height:none}
+#wheelDashboard :is(.scroll,#history,.chat-messages) {
+  min-height:0;
+  height:auto;
+  max-height:none;
+  flex:1;
+  overflow:auto;
+  scrollbar-color:#75678d #12182d;
+  scrollbar-width:thin;
+}
+#wheelDashboard .item {padding:6px 3px;font-size:14px;line-height:1.35}
+#wheelDashboard .chat-form {flex:none}
+#wheelDashboard .chat-form input {flex:1}
+#wheelDashboard .chat-form button {flex:none}
+#wheelDashboard .chat-line {font-size:14px}
+@media(max-width:1050px),(max-height:680px){
+  body:has(#room:not([hidden]) #wheelDashboard:not([hidden])) {display:block;height:auto}
+  #wheelDashboard {height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+  #wheelDashboard .guild-art {display:none}
+  #wheelDashboard .side-menu {grid-template-columns:1fr 1fr}
+  #wheelDashboard .side {overflow:visible}
+  #wheelStage .wheel-space {flex:none;height:min(85vw,560px)}
+  #wheelDashboard .right {grid-template-rows:auto 220px 145px 365px}
+  #wheelDashboard .draw-summary {flex-wrap:wrap}
+  #wheelDashboard .right h3 {font-size:14px}
+}

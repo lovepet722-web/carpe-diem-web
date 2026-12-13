@@ -7,13 +7,16 @@ import {archiveList,deliverySummary,giftEntries,archiveCsvRows} from './dograce-
 import {FESTIVAL,BASE_POINTS,startingGold,normalizeConfig,allocate,randomIndex,share} from './dograce-awards-core.js?v=0800';
 const app=getApps().length?getApp():initializeApp(firebaseConfig),db=getDatabase(app),auth=getAuth(app),$=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('ko-KR'),R=p=>ref(db,'dogRaceAwardsV1/'+p),raceRef=ref(db,'dogRaceV071');
 const panel=document.createElement('section');panel.className='panel awardPanel';panel.innerHTML='<h2>금일 길드 분배 내역</h2><div id="awardSummary"></div><p id="awardBudgetWarning" role="status" hidden></p><details id="awardEditor" hidden><summary>관리자 분배 설정</summary><label>기본 분배 포인트<input id="awardBase" type="number" min="0" step="1" value="0"></label><h3>찬조금</h3><div id="awardCash"></div><button id="awardAddCash" type="button">+ 찬조금</button><h3>찬조품</h3><div id="awardGifts"></div><button id="awardAddGift" type="button">+ 찬조품</button><div id="awardDraft" role="status" class="awardDraft"></div><button id="awardSave" type="button">분배 설정 저장</button></details><p id="awardStatus" class="muted" role="status"></p><button id="awardFinalize" hidden>최종 결과 확정</button><div id="awardFinal"></div><button id="awardCSV" hidden>분배표 CSV 저장</button>';$('sharedMiddle').prepend(panel);
-const notice=document.createElement('details');notice.id='awardNotice';notice.className='awardNotice';notice.hidden=true;
-const noticeTitle=document.createElement('summary'),noticeBody=document.createElement('div');noticeBody.className='systemNoticeBody';notice.append(noticeTitle,noticeBody);$('sharedMiddle').append(notice);
-const roundNotice=document.createElement('details');roundNotice.className='awardNotice roundNotice';roundNotice.hidden=true;
-const roundTitle=document.createElement('summary'),roundBody=document.createElement('div');roundBody.className='systemNoticeBody';roundNotice.append(roundTitle,roundBody);notice.after(roundNotice);
-const resultNotice=document.createElement('details');resultNotice.className='awardNotice';resultNotice.id='awardResultNotice';resultNotice.hidden=true;const resultTitle=document.createElement('summary'),resultBody=document.createElement('div');resultBody.className='systemNoticeBody';resultNotice.append(resultTitle,resultBody);roundNotice.after(resultNotice);let resultNoticeSig='',roundSig='',noticeEvent='',seenStart='';
-const raceNames=['PSYCHO','ALL SATURDAYS','THE NORMAN','T-REX','NICE TUFT','BALOO'];
-function showRoundNotice(){const rows=Object.values(data.roundResults||{}).filter(r=>Number.isInteger(r.race)&&r.race>=1&&r.race<=10&&raceNames[r.winner]).sort((a,b)=>b.race-a.race);const sig=JSON.stringify([key,rows]);if(sig===roundSig)return;roundSig=sig;roundNotice.hidden=!key||!rows.length;roundBody.replaceChildren();if(roundNotice.hidden){roundNotice.open=false;return}roundTitle.textContent=`🏁 ${rows[0].race}회차 · ${raceNames[rows[0].winner]} 우승`;for(const r of rows)line(roundBody,`${r.race}회차 · ${raceNames[r.winner]} 우승 · 정산 완료`);}
+const notice=document.createElement('section');
+notice.id='awardNotice';
+notice.className='awardNotice';
+notice.hidden=true;
+const noticeTitle=document.createElement('h2');
+noticeTitle.textContent='경기 규칙';
+const noticeBody=document.createElement('div');
+notice.append(noticeTitle,noticeBody);
+$('sharedMiddle').append(notice);
+const resultNotice=document.createElement('details');resultNotice.className='awardNotice';resultNotice.id='awardResultNotice';resultNotice.hidden=true;const resultTitle=document.createElement('summary'),resultBody=document.createElement('div');resultBody.className='systemNoticeBody';resultNotice.append(resultTitle,resultBody);notice.after(resultNotice);let resultNoticeSig='';
 function showResultNotice(final){const sig=final&&key?key+':'+String(final.at):'';if(sig===resultNoticeSig)return;resultNoticeSig=sig;resultBody.replaceChildren();resultNotice.hidden=!sig;resultNotice.open=false;if(!sig)return;resultTitle.textContent='♛ SYSTEM · 최종 시상 결과 확정';line(resultBody,`10경기 종료 · 참가 ${Object.keys(final.rows||{}).length}명 · 찬조품 ${Object.keys(final.draws||{}).length}건`);if(final.unallocated)line(resultBody,'미분배 금액 확인 필요');line(resultBody,'금일 길드 분배 내역의 최종 결과표를 확인해 주세요.');}
 let user=null,admin=false,parentIdentity=window.carpeParentIdentity||null,data={},record={},key='',off=[],offAward=null,generation=0,saving=false,dirty=false,lastSig='',lastFinal='',lastNotice='';
 let online=false,clockReady=false,archiveOff=null,archiveRecord={},archiveKey='',archiveGeneration=0;
@@ -27,15 +30,30 @@ function updateDraft(){const box=$('awardDraft');box.replaceChildren();let valid
 function markDirty(){dirty=true;updateDraft()}
 $('awardEditor').addEventListener('input',markDirty);$('awardAddCash').onclick=()=>{row('cash');markDirty()};$('awardAddGift').onclick=()=>{row('gift');markDirty()};
 $('awardSave').onclick=async()=>{if(!admin||!online||!key||data.roundClock||saving)return;const id=key,gen=generation;saving=true;updateDraft();try{const c=readDraft();await set(R(id+'/config'),{base:c.base,cash:c.cash,gifts:c.gifts,...(data.event?.policy===FESTIVAL?{total:c.total}:{})});if(key===id&&gen===generation){record={...record,config:c};dirty=false;lastSig='';status('분배 설정 저장 완료')}}catch(e){if(gen===generation&&id===key)status(e.message)}finally{saving=false;render()}};
-function showNotice(c){const started=!!data.roundClock;const sig=JSON.stringify([user?.uid,key,started,c]);if(sig===lastNotice)return;lastNotice=sig;noticeBody.replaceChildren();notice.hidden=!user;const eventToken=user?.uid+':'+key;if(eventToken!==noticeEvent){noticeEvent=eventToken;notice.open=true;roundNotice.open=false;seenStart=''}if(!user)return;noticeTitle.textContent=started?'📢 경기 규칙 · 시작 안내':'📢 경기 규칙';if(started&&key&&seenStart!==eventToken){seenStart=eventToken;try{const storageKey='carpe-notice-start:'+eventToken;if(!sessionStorage.getItem(storageKey)){notice.open=true;sessionStorage.setItem(storageKey,'1')}}catch{notice.open=true}}
-const metrics=line(noticeBody,'','div');metrics.className='ruleMetrics';
- for(const [label,value] of [['경기 수','10경기'],['베팅','30초'],['경주','25초']]){
-   const stat=line(metrics,'','div');line(stat,label,'small');line(stat,value,'strong');
+function showNotice(c){
+ const festival=!data.event||data.event.policy===FESTIVAL;
+ const gold=startingGold(data.event||{policy:FESTIVAL});
+ const sig=JSON.stringify([user?.uid,key,festival,gold,c]);
+ if(sig===lastNotice)return;
+ lastNotice=sig;
+ noticeBody.replaceChildren();
+ notice.hidden=!user;
+ if(!user)return;
+ const metrics=line(noticeBody,'','div');
+ metrics.className='ruleMetrics';
+ const rules=[['총 경기','10경기'],['베팅','30초'],['경주','25초'],['참가 골드',fmt(gold)+'G']];
+ if(festival)rules.push(['기본 보상',fmt(BASE_POINTS)+'P']);
+ rules.push(['최종 분배','골드 비율']);
+ for(const [label,value] of rules){
+   const stat=line(metrics,'','div');
+   line(stat,label,'small');
+   line(stat,value,'strong');
  }
- line(noticeBody,'첫 경기 전 참가 신청 → 강아지 선택 → 금액 확정');
- const more=line(noticeBody,'','details');line(more,'보상·배당 규칙','summary');
- line(more,`참가 시 ${fmt(startingGold(data.event||{policy:FESTIVAL}))}G · 경기당 베팅 1회. 카드에서 배당률을 확인하세요.`);
- line(more,(!data.event||data.event.policy===FESTIVAL?'전원 기본 2,000P + 잔여 포인트의 최종 골드 비율 배분. 전원 0G이면 균등 분배.':'최종 골드 비율로 포인트 분배.')+' 찬조품은 전원 추첨하며 한 순환 내 중복을 제외합니다.');
+ const more=line(noticeBody,'','details');
+ line(more,'참가 방법과 세부 규칙','summary');
+ line(more,'첫 경기 전 참가 신청 → 강아지와 배당률 확인 → 금액 확정 (경기당 1회)');
+ if(festival)line(more,'기본 보상을 뺀 포인트는 최종 골드 비율로 나눕니다. 전원 0G이면 균등 분배합니다.');
+ line(more,'찬조품은 전원 추첨하며 한 순환 내 중복을 제외합니다.');
  if(c){
    line(more,`기본 ${fmt(c.base)}P · 찬조 ${fmt(c.total-c.base)}P`);
    c.cash.forEach(x=>line(more,`${x.name} · ${fmt(x.amount)}P`));
@@ -43,7 +61,7 @@ const metrics=line(noticeBody,'','div');metrics.className='ruleMetrics';
  }
  line(more,'무료 참가 · 경기 점수 G는 별도 지급 수단이 아닙니다.');}
 let boardSignature='',lastCeremony='';
-function render(){let c=null;try{if(record.config)c=normalizeConfig(record.config)}catch(e){status(e.message)}const locked=!!data.roundClock; archivePanel.hidden=!admin;$('awardEditor').hidden=!admin||!data.event||locked;const summary=$('awardSummary'),sig=JSON.stringify([key,c,locked]);if(sig!==lastSig){lastSig=sig;summary.replaceChildren();line(summary,c?`총 ${fmt(c.total)}P`:'분배 설정 대기','strong');if(c){const detail=document.createElement('details');detail.className='compact-details';line(detail,`찬조품 ${c.gifts.reduce((n,g)=>n+g.count,0)}건 · 상세 보기`,'summary');summary.append(detail);line(detail,`기본 ${fmt(c.base)}P · 찬조 ${fmt(c.total-c.base)}P`);c.cash.forEach(x=>line(detail,`${x.name} · ${fmt(x.amount)}P`));c.gifts.forEach(x=>line(detail,`${x.name} · ${x.item} ${fmt(x.qty)}개 × ${x.count}회`));if(locked)line(detail,'경기 시작 · 분배 설정 잠금')}if(!dirty)fill(c)}updateDraft();showNotice(c);showRoundNotice();const final=record.result;
+function render(){let c=null;try{if(record.config)c=normalizeConfig(record.config)}catch(e){status(e.message)}const locked=!!data.roundClock; archivePanel.hidden=!admin;$('awardEditor').hidden=!admin||!data.event||locked;const summary=$('awardSummary'),sig=JSON.stringify([key,c,locked]);if(sig!==lastSig){lastSig=sig;summary.replaceChildren();line(summary,c?`총 ${fmt(c.total)}P`:'분배 설정 대기','strong');if(c){const detail=document.createElement('details');detail.className='compact-details';line(detail,`찬조품 ${c.gifts.reduce((n,g)=>n+g.count,0)}건 · 상세 보기`,'summary');summary.append(detail);line(detail,`기본 ${fmt(c.base)}P · 찬조 ${fmt(c.total-c.base)}P`);c.cash.forEach(x=>line(detail,`${x.name} · ${fmt(x.amount)}P`));c.gifts.forEach(x=>line(detail,`${x.name} · ${x.item} ${fmt(x.qty)}개 × ${x.count}회`));if(locked)line(detail,'경기 시작 · 분배 설정 잠금')}if(!dirty)fill(c)}updateDraft();showNotice(c);const final=record.result;
  panel.hidden=!admin&&!final;
  const required=Object.keys(data.participants||{}).length*BASE_POINTS;
  const shortfall=data.event?.policy===FESTIVAL && required>(c?.total||0);
